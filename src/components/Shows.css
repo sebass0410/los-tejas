@@ -1,0 +1,888 @@
+/* =======================================================
+   SHOWS — panel de la línea de tiempo (components/Shows.jsx)
+   Se abre al pulsar la tarjeta "Shows" de BarraDeTarjetas.
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro,
+   --amarillo, --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Panel tipo cartel punk, mismo borde irregular que el resto */
+.shows-panel {
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  padding: 1.2rem 1rem 1.4rem;
+  background-color: var(--negro);
+  background-image: repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 5px,
+      transparent 5px,
+      transparent 12px);
+  border: 3px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.7);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  animation: shows-entrada 0.25s ease;
+}
+
+@keyframes shows-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(1deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cabecera: título + botón volver */
+.shows-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.shows-titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+}
+
+/* Botón para cerrar y volver a la home */
+.shows-cerrar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.shows-cerrar:hover,
+.shows-cerrar:focus-visible {
+  border-color: var(--rojo);
+  color: var(--amarillo);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.7);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.shows-sub {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ===== Línea de tiempo horizontal de shows (arranca en 2020) ===== */
+.shows-linea-h {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+}
+
+/* La línea horizontal como CABLE RECTO (el que se conecta al amplificador).
+   La dibujamos con ::before: un conductor central (neón) dentro de una
+   envoltura oscura, como un plug de guitarra visto de costado. */
+.shows-linea-h::before {
+  content: '';
+  position: absolute;
+  top: 5.5px; /* centro del punto (21px con borde) => punto CENTRADO en el cable */
+  left: 0.4rem;
+  right: 0.4rem;
+  height: 10px;
+  /* Envoltura del cable: goma negra con brillo sutil arriba. */
+  background: linear-gradient(
+    to bottom,
+    #3a3a3a 0%,
+    #161616 35%,
+    #0a0a0a 65%,
+    #2a2a2a 100%
+  );
+  border-radius: 5px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 6px rgba(0, 0, 0, 0.6);
+  transform: rotate(0.2deg);
+}
+
+/* Corriente dentro del cable: conductor con DEGRADADO de los colores
+   principales de la banda (verde -> amarillo -> rojo -> amarillo -> verde)
+   que se desplaza en bucle + destello eléctrico intermitente. */
+.shows-linea-h::after {
+  content: '';
+  position: absolute;
+  top: 8px; /* centrado dentro de la envoltura de 10px */
+  left: 0.4rem;
+  right: 0.4rem;
+  height: 5px;
+  border-radius: 3px;
+  /* Degradado de marca: la banda de colores viaja por el conductor. */
+  background-image: linear-gradient(
+    to right,
+    rgba(15, 180, 120, 0.2) 0%,
+    var(--verde) 18%,
+    var(--amarillo) 38%,
+    var(--rojo) 50%,
+    var(--amarillo) 62%,
+    var(--verde) 82%,
+    rgba(15, 180, 120, 0.2) 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: repeat-x;
+  animation: corriente-viaja 2.2s linear infinite,
+    chispa-electrica 0.9s steps(2, jump-none) infinite;
+}
+
+/* El destello eléctrico: el brillo (drop-shadow) cambia de color y tamaño
+   a sacudidas, como una descarga corriendo por el cable. */
+@keyframes chispa-electrica {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px rgba(15, 180, 120, 0.8))
+      drop-shadow(0 0 12px rgba(247, 181, 0, 0.6));
+  }
+
+  50% {
+    filter: drop-shadow(0 0 8px rgba(229, 37, 33, 0.9))
+      drop-shadow(0 0 16px rgba(247, 181, 0, 0.8))
+      drop-shadow(0 0 24px rgba(229, 37, 33, 0.6));
+  }
+}
+
+@keyframes corriente-viaja {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* Origen de la línea: año 2020 */
+.shows-origen {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+}
+
+.shows-origen-punto {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: var(--negro);
+  border: 3px solid var(--verde-oscuro);
+}
+
+.shows-origen-anio {
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Item de la línea horizontal */
+.shows-lista .shows-item {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 5.5rem;
+}
+
+.shows-lista .shows-punto-btn {
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: center;
+  padding: 0 0.4rem 0.3rem;
+}
+
+.shows-lista .shows-punto-btn:hover {
+  transform: translateY(3px);
+}
+
+.shows-lista .shows-titulo-evento-mini {
+  font-size: 0.65rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.6);
+  max-width: 7rem;
+}
+
+/* Show pasado: punto apagado, fecha tachada */
+.shows-lista .shows-item--pasado .shows-punto {
+  background-color: var(--negro-suave);
+  border-color: var(--verde-oscuro);
+  box-shadow: none;
+}
+
+.shows-lista .shows-item--pasado .shows-fecha {
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: line-through;
+  text-decoration-color: var(--rojo);
+  text-decoration-thickness: 2px;
+}
+
+/* Show destacado (el próximo): neón rojo pulsante */
+.shows-lista .shows-item--destacado .shows-punto {
+  background-color: var(--rojo);
+  border-color: var(--rojo-oscuro);
+  animation: punto-latido 1.4s ease-in-out infinite;
+}
+
+.shows-lista .shows-item--destacado .shows-fecha {
+  color: var(--amarillo);
+  text-shadow:
+    1px 1px 0 rgba(0, 0, 0, 0.8),
+    0 0 12px rgba(229, 37, 33, 0.9);
+}
+
+/* Detalle único debajo de la línea */
+.shows-detalle {
+  margin-top: 0.4rem;
+  padding: 0.8rem 1rem;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  animation: detalle-entrada 0.2s ease;
+}
+
+.shows-detalle[hidden] {
+  display: none;
+}
+
+.shows-foto {
+  width: 100%;
+  max-width: 320px;
+  display: block;
+  margin: 0 auto 0.6rem;
+  border: 2px solid var(--rojo-oscuro);
+  border-radius: 6px;
+  box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.7);
+}
+
+.shows-evento-desc {
+  margin: 0.3rem 0 0.5rem;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ===== LÍNEA DE TIEMPO: CINTA DE CASETE CON TICKETS ==================
+   Concepto: la línea de tiempo es una cinta magnética de casete (punky,
+   analógica, con textura de tramas y brillo metálico) que corre de izq.
+   a der. con animación. Cada año es un TICKET de entrada pinchado sobre
+   la cinta (papel rasgado, con agujero de troquel arriba). El ticket del
+   año activo se levanta y brilla como si el cabezal lo estuviera leyendo. */
+.shows-timeline {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between; /* Los años reparten el ancho completo: 2020→2026 sin scroll */
+  gap: 0.2rem;
+  width: auto;             /* No fuerza 100%: respeta el padding del panel y no toca el borde izquierdo */
+  margin: 0 0 7rem; /* Margen inferior grande: da lugar a las púas volteadas que cuelgan debajo de la cinta */
+  padding: 2.2rem 1.1rem 2.6rem; /* Margen horizontal mayor: aire respecto a la esquina del recuadro */
+  /* Scrollbar fino, casi invisible (ya no debería aparecer) */
+  scrollbar-width: none;
+}
+
+/* Barra de scroll custom (navegadores WebKit): bien chica */
+.shows-timeline::-webkit-scrollbar {
+  height: 3px;
+}
+
+.shows-timeline::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+}
+
+.shows-timeline::-webkit-scrollbar-thumb {
+  background: var(--verde);
+  border-radius: 4px;
+}
+
+.shows-timeline::-webkit-scrollbar-thumb:hover {
+  background: var(--amarillo);
+}
+
+/* La cinta magnética: franja horizontal de “cinta” con textura de tramas,
+   brillo metálico y un degradado de marca (verde→amarillo→rojo) que se
+   desplaza en bucle como si la cinta estuviera pasando por el cabezal. */
+.shows-cinta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.9rem;
+  height: 14px;
+  border-radius: 2px;
+  /* Tramas de precinto + gradiente oscuro de la banda magnética */
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      rgba(255, 255, 255, 0.05) 0 3px,
+      transparent 3px 7px
+    ),
+    linear-gradient(
+      to bottom,
+      #2b2b2b 0%,
+      #111 40%,
+      #0a0a0a 60%,
+      #202020 100%
+    );
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+    /* ELECTRIFICADA: halo neón que respira alrededor de toda la cinta */
+    0 0 8px rgba(15, 180, 120, 0.45),
+    0 0 18px rgba(247, 181, 0, 0.3),
+    0 0 32px rgba(15, 180, 120, 0.25);
+  pointer-events: none;
+  /* Chispa eléctrica: el halo late a sacudidas (descarga intermitente) */
+  animation: cinta-descarga 1.1s steps(2, jump-none) infinite;
+}
+
+/* La descarga: el resplandor salta entre verde neón (tranquilo) y una
+   descarga roja/amarilla intensa, como un cortocircuito en la cinta. */
+@keyframes cinta-descarga {
+  0%, 100% {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+      0 0 6px rgba(15, 180, 120, 0.4),
+      0 0 14px rgba(15, 180, 120, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.7),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+      0 0 10px rgba(229, 37, 33, 0.75),
+      0 0 24px rgba(247, 181, 0, 0.6),
+      0 0 42px rgba(229, 37, 33, 0.45);
+  }
+}
+
+/* El NÚCLEO eléctrico de la cinta (::before): un filamento brillante
+   (rayo) sobre la banda de color, con parpadeo irregular de alta
+   frecuencia, como si corriera alta tensión por la banda magnética. */
+.shows-cinta::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  height: auto;
+  border-radius: 2px;
+  /* Zigzag de rayo: picos eléctricos repetidos a lo largo de la cinta */
+  background-image: repeating-linear-gradient(
+    105deg,
+    transparent 0 6px,
+    rgba(255, 255, 255, 0.9) 6px 8px,
+    transparent 8px 14px,
+    rgba(255, 255, 255, 0.55) 14px 15px,
+    transparent 15px 26px
+  );
+  background-size: 50% 100%;
+  opacity: 0.85;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 10px rgba(247, 181, 0, 0.7));
+  animation: rayo-viaja 0.9s linear infinite;
+}
+
+/* El rayo recorre la cinta de izquierda a derecha en bucle. */
+@keyframes rayo-viaja {
+  from { background-position: 0% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* La banda de color de la cinta: capa sobre el mismo elemento, con el
+   degradado de marca moviéndose como la cinta al reproducir. */
+.shows-cinta::after {
+  content: '';
+  position: absolute;
+  inset: 3px 0;
+  background-image: linear-gradient(
+    to right,
+    rgba(15, 180, 120, 0.15) 0%,
+    var(--verde) 15%,
+    var(--amarillo) 33%,
+    var(--rojo) 50%,
+    var(--amarillo) 67%,
+    var(--verde) 85%,
+    rgba(15, 180, 120, 0.15) 100%
+  );
+  background-size: 200% 100%;
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  animation: cinta-corre 3.2s linear infinite,
+    cinta-sobrecarga 1.1s steps(2, jump-none) infinite;
+  border-radius: 2px;
+}
+
+/* Sobrecarga: la banda de color se intensifica a sacudidas, en sincronía
+   con la descarga del halo exterior. */
+@keyframes cinta-sobrecarga {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes cinta-corre {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Agujas de lectura: cabezales del “casete” a los costados, en color de
+   marca con parpadeo sutil cuando la cinta corre. */
+.shows-aguja {
+  position: absolute;
+  bottom: 0.55rem;
+  z-index: 2;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--amarillo);
+  text-shadow: 0 0 8px rgba(247, 181, 0, 0.9);
+  animation: aguja-titila 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.shows-aguja--izq {
+  left: 0.25rem;
+}
+
+.shows-aguja--der {
+  right: 0.25rem;
+}
+
+@keyframes aguja-titila {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ===== MARCADOR de año: PÚA DE GUITARRA ============================
+   Cada año es una púa de guitarra clavada en la cinta: ancha y
+   redondeada arriba, convergiendo en la punta abajo. El recorte de la
+   púa se hace con clip-path (hombros curvos + punta en el centro bajo).
+   Estado ACTIVO = levantada y retroiluminada por la cinta. */
+.shows-ticket {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;    /* Ancho fijo: la púa no se estira para llenar la línea (antes con flex:1 quedaban gigantes y deformes) */
+  width: clamp(2.4rem, 7vw, 3.2rem); /* Tamaño chico y uniforme, escala un poco en pantallas angostas */
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* box-sizing: border-box es CLAVE: aspect-ratio mide el border box
+     completo, exactamente la caja sobre la que se aplica la máscara
+     (mask-size: 100% 100%), así la proporción 1213/1461 es fiel. */
+  box-sizing: border-box;
+  /* La proporción del BORDER BOX del botón coincide con la de pua.png real
+     (1213x1461): así la máscara 100% 100% nunca estira ni aplasta la púa. */
+  aspect-ratio: 1213 / 1461;
+  height: auto;
+  /* OJO: el padding va en EM, nunca en %. Los % verticales se calculan
+     sobre el ANCHO DEL CONTENEDOR (la fila de años), no de la púa: con
+     10%/16% el border box se inflaba y la máscara 100% 100% estiraba
+     la púa hacia abajo (ese era el alargamiento). Con em, el aire
+     escala con la fuente de la púa y la forma queda intacta. */
+  padding: 0.3em 0.25em 0.55em;
+  cursor: pointer;
+  /* PÚA BLANCA de celuloide: base blanca con leve degradado para dar
+     volumen de plástico */
+  background:
+    linear-gradient(
+      160deg,
+      #ffffff 0%,
+      #f4f4f2 45%,
+      #e4e4e0 100%
+    );
+  color: var(--negro);
+  font-family: var(--fuente-titulo);
+  border: none;
+  /* La forma es la PÚA REAL de /public/pua.png, usada como máscara:
+     la imagen define el recorte (forma fiel a la referencia) y el
+     background le da el color (blanco por defecto). */
+  -webkit-mask-image: url('./pua.png');
+  mask-image: url('./pua.png');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  /* Sombra con drop-shadow: se recorta con la púa, no con el rectángulo */
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.6));
+  transform: translateY(0) rotate(-3deg);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+/* Alternancia sutil de rotación: púas tiradas en la mesa */
+.shows-ticket:nth-of-type(odd) {
+  transform: translateY(0) rotate(3deg);
+}
+
+/* ===== PÚAS ALTERNADAS: una arriba, la siguiente CUELGANDO debajo =====
+   Las púas marcadas con --volteada se giran 180° verticalmente
+   (scaleY(-1)) y bajan hasta apoyarse en la línea/cinta, quedando
+   completamente DEBAJO de la barra: el borde ancho toca la línea y la
+   punta apunta hacia abajo, fuera de la línea de tiempo.
+   El contenido (agujero + año) se contra-gira con otro scaleY(-1)
+   para que el número siga leyéndose normal.
+   Geometría: el borde inferior de la púa está a 2.6rem del borde del
+   contenedor (padding-bottom) y la cinta a 0.9rem, así que hay que
+   bajarla 1.7rem extra para que su base quede pegada a la línea. */
+.shows-ticket--volteada,
+.shows-ticket:nth-of-type(odd).shows-ticket--volteada {
+  --bajada: calc(100% + 1.7rem + 1.4rem); /* 1.4rem extra: aire visible entre la base de la púa y el halo de la cinta */
+  transform: translateY(var(--bajada)) scaleY(-1) rotate(3deg);
+}
+
+/* Contra-vuelo del contenido interno: cada hijo se re-gira sobre su
+   propio eje, así el texto no aparece cabeza abajo. */
+.shows-ticket--volteada > * {
+  transform: scaleY(-1);
+}
+
+/* Púa volteada ACTIVA: se levanta hacia la línea (pantalla) sin cruzarla;
+   el halo se mantiene igual. */
+.shows-ticket--volteada.shows-ticket--activo {
+  --bajada: calc(100% + 1.7rem + 1.4rem - 8px);
+  transform: translateY(var(--bajada)) scaleY(-1) rotate(0deg);
+}
+
+.shows-ticket:focus-visible {
+  outline: 2px dashed var(--rojo);
+  outline-offset: 3px;
+}
+
+/* Púa del año ACTIVO: se levanta, se enciende de rojo con halo amarillo, */
+.shows-ticket--activo {
+  background:
+    linear-gradient(
+      to bottom,
+      var(--rojo) 0%,
+      var(--rojo-oscuro) 100%
+    );
+  color: var(--blanco);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
+  transform: translateY(-8px) rotate(0deg);
+  filter:
+    drop-shadow(0 10px 14px rgba(229, 37, 33, 0.55))
+    drop-shadow(0 0 18px rgba(247, 181, 0, 0.45));
+}
+
+/* Púa de año con PRÓXIMO SHOW: halo de neón que late
+   (sin animación: el latido, al usar steps sobre filter, producía un
+   "salto" parpadeante en las púas que colgaban debajo; sin él la púa
+   se comporta igual que el resto, solo con el halo del próximo show). */
+
+/* Agujero de la púa: circulito grabado cerca del hombro superior */
+.shows-ticket-agujero {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--negro);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Púa activa: el agujero brilla blanco/neón */
+.shows-ticket--activo .shows-ticket-agujero {
+  background: var(--amarillo);
+  box-shadow:
+    0 0 8px var(--amarillo),
+    0 0 16px rgba(247, 181, 0, 0.7);
+}
+
+/* Número del año dentro de la púa */
+.shows-ticket-anio {
+  font-size: clamp(0.7rem, 2.2vw, 1.1rem);
+  letter-spacing: 1px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Etiqueta “Formación” en la púa origen (más chica, debajo del año) */
+.shows-ticket-etiqueta {
+  font-size: 0.6rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* Púa origen: celuloide verdoso, distinguible del resto */
+.shows-ticket--origen {
+  background:
+    linear-gradient(
+      160deg,
+      #d5e8d0 0%,
+      #c3d8be 45%,
+      #b0c8ab 100%
+    );
+  color: var(--verde-oscuro);
+}
+
+.shows-ticket--origen.shows-ticket--activo {
+  background:
+    linear-gradient(
+      to bottom,
+      var(--verde) 0%,
+      var(--verde-oscuro) 100%
+    );
+  color: var(--blanco);
+  transform: translateY(-8px) rotate(0deg);
+  filter:
+    drop-shadow(0 10px 14px rgba(15, 180, 120, 0.55))
+    drop-shadow(0 0 18px rgba(15, 180, 120, 0.4));
+}
+
+/* En móvil: púas más compactas para que quepan varias en pantalla */
+@media (max-width: 520px) {
+  .shows-ticket {
+    /* El aspect-ratio se mantiene: la púa conserva su forma en móvil */
+    padding: 0.3em 0.15em 0.55em;
+  }
+
+  .shows-ticket-anio {
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+  }
+
+  .shows-cinta {
+    bottom: 0.7rem;
+  }
+}
+
+/* Mensaje para años sin shows cargados */
+.shows-vacio {
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ===== Detalle: tarjetas del año elegido ===== */
+.shows-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+
+/* Detalle expandible: cartel pequeño dentro del panel */
+.shows-detalle {
+  margin: 0.3rem 0 0.6rem 1.6rem;
+  padding: 0.6rem 0.8rem;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  animation: detalle-entrada 0.2s ease;
+}
+
+@keyframes detalle-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) rotate(-0.5deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.shows-evento-titulo {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 1px 1px 0 var(--rojo-oscuro);
+}
+
+.shows-evento-linea {
+  margin: 0.15rem 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.shows-evento-linea strong {
+  color: var(--verde);
+}
+
+.shows-evento-aviso {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--rojo);
+  text-shadow: 0 0 10px rgba(229, 37, 33, 0.9);
+  animation: aviso-parpadeo 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes aviso-parpadeo {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ===== Botón "Ver fotos" de cada cajita ===== */
+.shows-fotos-boton {
+  margin: 0.7rem 0 0;
+  padding: 0.45rem 1rem;
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--negro);
+  background: var(--amarillo);
+  border: 2px solid var(--negro);
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--negro);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.shows-fotos-boton:hover {
+  background: var(--verde);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--negro);
+}
+
+.shows-fotos-boton:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--negro);
+}
+
+/* Los shows pasados llevan el botón en tono apagado */
+.shows-detalle--pasado .shows-fotos-boton {
+  filter: grayscale(0.4);
+  opacity: 0.85;
+}
+
+/* ===== Mini-galería: hasta 3 fotos en fila ===== */
+.shows-fotos-galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+
+.shows-fotos-item {
+  flex: 1 1 30%;
+  min-width: 130px;
+  display: block;
+  border: 3px solid var(--negro);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+  transition: transform 0.15s ease;
+}
+
+.shows-fotos-item:hover {
+  transform: scale(1.04) rotate(-1deg);
+}
+
+.shows-fotos-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Menos movimiento: el degradado queda fijo y sin destello eléctrico. */
+@media (prefers-reduced-motion: reduce) {
+  .shows-linea-h::after,
+  .shows-timeline::after,
+  .shows-cinta,
+  .shows-cinta::before,
+  .shows-cinta::after {
+    /* Sin corriente viajando ni sacudidas: degradado de marca estático. */
+    animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .shows-timeline {
+    padding-top: 0.4rem;
+    gap: 0.5rem;
+  }
+
+  .shows-timeline .shows-anio-fila {
+    gap: 1.4rem;
+  }
+
+  .shows-timeline::before { top: 8.5px; } /* punto centrado también en móvil */
+  .shows-timeline::after { top: 11px; }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 520px) {
+  .shows-panel {
+    padding: 1rem 0.7rem 1.1rem;
+  }
+
+  .shows-titulo {
+    font-size: 1.3rem;
+  }
+
+  .shows-linea {
+    padding-left: 1.1rem;
+  }
+
+  .shows-timeline .shows-anio-fila {
+    gap: 1rem;
+  }
+
+  .shows-anio-btn {
+    font-size: 0.8rem;
+  }
+
+  .shows-fecha {
+    font-size: 0.85rem;
+  }
+
+  .shows-detalle {
+    margin-left: 1rem;
+  }
+}

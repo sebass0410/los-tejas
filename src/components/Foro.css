@@ -1,0 +1,326 @@
+/* =======================================================
+   FORO — panel del tablón de anuncios (components/Foro.jsx)
+   Se abre al pulsar la tarjeta "Foro" de BarraDeTarjetas.
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro,
+   --amarillo, --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Panel tipo cartel punk, mismo borde irregular que el resto */
+.foro-panel {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  padding: 1.2rem 1rem 1.4rem;
+  background-color: var(--negro);
+  background-image: repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 5px,
+      transparent 5px,
+      transparent 12px);
+  border: 3px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.7);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  animation: foro-entrada 0.25s ease;
+}
+
+@keyframes foro-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(1deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cabecera: título + botón volver */
+.foro-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.foro-titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+}
+
+.foro-cerrar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.foro-cerrar:hover,
+.foro-cerrar:focus-visible {
+  border-color: var(--rojo);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.7);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.foro-sub {
+  margin: 0.2rem 0 0.8rem;
+  font-size: 0.95rem;
+  color: var(--amarillo);
+  opacity: 0.85;
+}
+
+/* Botón para abrir el formulario */
+.foro-crear {
+  width: 100%;
+  font-family: var(--fuente-titulo);
+  font-size: 0.85rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--negro);
+  background-color: var(--amarillo);
+  border: none;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.55rem 1rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.foro-crear:hover,
+.foro-crear:focus-visible {
+  background-color: var(--verde);
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.6);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+/* Formulario de nuevo tema */
+.foro-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.8rem;
+  background-color: var(--negro-suave);
+  border: 2px dashed var(--verde);
+  border-radius: 10px;
+}
+
+.foro-input,
+.foro-textarea {
+  font-family: var(--fuente-titulo);
+  font-size: 0.9rem;
+  color: var(--amarillo);
+  background-color: var(--negro);
+  border: 2px solid var(--verde-oscuro);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+  resize: vertical;
+}
+
+.foro-input::placeholder,
+.foro-textarea::placeholder {
+  color: rgba(250, 204, 21, 0.5);
+}
+
+.foro-input:focus,
+.foro-textarea:focus {
+  outline: none;
+  border-color: var(--verde);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+.foro-form-botones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.foro-publicar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--negro);
+  background-color: var(--verde);
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.foro-publicar:hover,
+.foro-publicar:focus-visible {
+  background-color: var(--amarillo);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+  outline: none;
+}
+
+.foro-cancelar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde-oscuro);
+  border-radius: 8px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.foro-cancelar:hover,
+.foro-cancelar:focus-visible {
+  border-color: var(--rojo);
+  outline: none;
+}
+
+/* Listado de temas */
+.foro-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.foro-tema {
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde-oscuro);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.foro-tema:hover {
+  border-color: var(--verde);
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+}
+
+.foro-tema--fijado {
+  border-color: var(--rojo-oscuro);
+}
+
+.foro-tema--fijado:hover {
+  border-color: var(--rojo);
+  box-shadow: 0 0 14px rgba(229, 37, 33, 0.4);
+}
+
+.foro-tema-cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.foro-tema-titulo {
+  font-family: var(--fuente-titulo);
+  font-size: 1rem;
+  color: var(--amarillo);
+  letter-spacing: 0.5px;
+}
+
+.foro-tema-fijado {
+  margin-right: 0.4rem;
+}
+
+.foro-tema-nuevo {
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--negro);
+  background-color: var(--verde);
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+  margin-right: 0.4rem;
+  animation: foro-nuevo-parpadeo 1.2s ease-in-out infinite;
+}
+
+@keyframes foro-nuevo-parpadeo {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.foro-tema-meta {
+  font-family: var(--fuente-titulo);
+  font-size: 0.72rem;
+  color: rgba(250, 204, 21, 0.6);
+}
+
+.foro-tema-cuerpo {
+  padding: 0 0.9rem 0.8rem;
+}
+
+.foro-tema-texto {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  color: var(--blanco, #f5f2ec);
+  line-height: 1.4;
+}
+
+/* Respuestas dentro de un tema */
+.foro-respuestas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-left: 3px solid var(--verde-oscuro);
+  padding-left: 0.7rem;
+}
+
+.foro-respuesta {
+  padding: 0.4rem 0.6rem;
+  background-color: rgba(0, 0, 0, 0.3);
+  border-radius: 8px;
+}
+
+.foro-respuesta-autor {
+  font-size: 0.8rem;
+  color: var(--verde);
+  margin-right: 0.5rem;
+}
+
+.foro-respuesta-fecha {
+  font-size: 0.7rem;
+  color: rgba(250, 204, 21, 0.5);
+}
+
+.foro-respuesta-texto {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: var(--blanco, #f5f2ec);
+  line-height: 1.4;
+}

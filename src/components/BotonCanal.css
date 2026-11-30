@@ -1,0 +1,154 @@
+/* =======================================================
+   BOTÓN CANAL DE WHATSAPP — flotante redondo
+   Esquina inferior izquierda de la página, siempre visible.
+   Verde WhatsApp, anillo rojo diablo que late, etiqueta al
+   hover. Coherente con las variables de marca de App.css.
+   ======================================================= */
+
+.boton-canal {
+  position: fixed;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  z-index: 940;
+  /* Sin fondo verde ni borde: la imagen del canal flota sola,
+     más grande y limpia, sin placa detrás. */
+  width: auto;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transition: transform 0.15s ease;
+}
+
+/* La imagen del canal: MÁS GRANDE (6rem), gira en remolino.
+   Aparece y desaparece en espiral: escala + rotación + opacidad.
+   Ciclo de 9s: 3s de remolino de entrada, 3s SOSTENIDA visible,
+   3s de remolino de salida. */
+.boton-canal__imagen {
+  width: 6rem;
+  height: 6rem;
+  object-fit: contain;
+  border-radius: 50%;
+  /* Glow tenue para que resalte sobre cualquier fondo. */
+  filter: drop-shadow(0 0 10px rgba(37, 211, 102, 0.55));
+  animation: canal-espiral 9s ease-in-out infinite;
+}
+
+/* Espiral: la imagen nace pequeña y girada (3s), crece girando hasta
+   quedar recta y visible, se SOSTIENE 3 segundos bien grande, y luego
+   sale girando en espiral otro tramo. Un remolino que entra, espera
+   y sale. */
+@keyframes canal-espiral {
+  0% {
+    opacity: 0;
+    transform: rotate(-270deg) scale(0.2);
+  }
+  33% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  /* SOSTENIDA: bien visible y quieta durante 3 segundos (33%-66%). */
+  66% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(270deg) scale(0.2);
+  }
+}
+
+/* Hover: la imagen se queda FIJA, sin remolino, para leerla bien. */
+.boton-canal:hover .boton-canal__imagen,
+.boton-canal:focus-visible .boton-canal__imagen {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+/* El latido: un anillo verde (WhatsApp) que se expande y desaparece. */
+.boton-canal__anillo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid #25d366;
+  pointer-events: none;
+  animation: canal-anillo 2s ease-out infinite;
+}
+
+@keyframes canal-anillo {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+/* Etiqueta "Síguenos": aparece a la derecha del botón al hover. */
+.boton-canal__etiqueta {
+  position: absolute;
+  left: calc(100% + 0.6rem);
+  top: 50%;
+  transform: translateY(-50%) translateX(-8px);
+  padding: 0.4rem 0.8rem;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: 0.75rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.boton-canal:hover .boton-canal__etiqueta,
+.boton-canal:focus-visible .boton-canal__etiqueta {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Hover: se agranda un poco y el brillo verde sube. */
+.boton-canal:hover,
+.boton-canal:focus-visible {
+  transform: scale(1.08);
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 22px rgba(37, 211, 102, 0.7);
+  outline: none;
+}
+
+.boton-canal:active {
+  transform: scale(0.94);
+}
+
+/* En móvil la imagen también flota, un poco más pequeña para no
+   tapar contenido; la etiqueta nunca aparece (no hay hover). */
+@media (max-width: 520px) {
+  .boton-canal__imagen {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+  .boton-canal {
+    left: 0.6rem;
+    bottom: 0.6rem;
+  }
+
+  .boton-canal__etiqueta {
+    display: none;
+  }
+}
+
+/* La etiqueta se dibuja por encima del mini-player pero nunca tapa
+   el contenido: queda flotando junto al botón. */
+.boton-canal__etiqueta {
+  z-index: 1;
+}

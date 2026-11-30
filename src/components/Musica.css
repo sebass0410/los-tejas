@@ -1,0 +1,1280 @@
+/* =======================================================
+   MÚSICA — panel del tracklist (components/Musica.jsx)
+   Se abre al pulsar la tarjeta "Música" de BarraDeTarjetas.
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro,
+   --amarillo, --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Panel tipo cartel punk, mismo borde irregular que las tarjetas.
+   width: 100% + max-width: 640px = mismo ancho exterior que Nosotros
+   y Shows, centrado: los bordes quedan alineados entre paneles. */
+.musica-panel {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  padding: 1.2rem 1rem 1.4rem;
+  background-color: var(--negro);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 255, 255, 0.05) 5px,
+    transparent 5px,
+    transparent 12px
+  );
+  border: 3px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.7);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  animation: musica-entrada 0.25s ease;
+}
+
+@keyframes musica-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cabecera: título + botón volver */
+.musica-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+
+.musica-titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+}
+
+/* Botón para cerrar y volver a la home */
+.musica-cerrar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.musica-cerrar:hover,
+.musica-cerrar:focus-visible {
+  border-color: var(--rojo);
+  color: var(--amarillo);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.7);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.musica-sub {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ===== Perilla de volumen estilo guitarra ===== */
+.musica-volumen {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  background-color: var(--negro-suave);
+  border: 2px dashed var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+.volumen-perilla {
+  flex: 0 0 auto;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.volumen-perilla:focus-visible {
+  outline: 2px solid var(--amarillo);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* Pista: arco completo de fondo */
+.perilla-pista {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Arco encendido: rojo a amarillo según el nivel (via JS cambia opacity) */
+.perilla-arco {
+  stroke: var(--rojo);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(229, 37, 33, 0.8));
+}
+
+.volumen-perilla.mute .perilla-arco {
+  stroke: var(--negro-suave);
+  filter: none;
+}
+
+/* Cuerpo de la perilla, como la tapa metalica de una guitarra */
+.perilla-cuerpo {
+  fill: var(--negro-suave);
+  stroke: var(--verde);
+  stroke-width: 2;
+}
+
+.volumen-perilla:hover .perilla-cuerpo,
+.volumen-perilla:active .perilla-cuerpo {
+  stroke: var(--amarillo);
+  filter: drop-shadow(0 0 6px rgba(240, 200, 0, 0.6));
+}
+
+/* Marcita indicadora que gira */
+.perilla-indicador {
+  fill: var(--amarillo);
+}
+
+.volumen-perilla.mute .perilla-indicador {
+  fill: rgba(255, 255, 255, 0.4);
+}
+
+/* Nombre "Volumen" en blanco junto a la perilla */
+.volumen-nombre {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+
+.volumen-valor {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--amarillo);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barra de progreso INTERACTIVA de la canción activa,
+   integrada en la misma fila que los controles y el volumen */
+/* Barra de progreso, ocupa todo el ancho sobre los botones */
+.musica-progreso {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem 0.8rem;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.progreso-tiempo {
+  flex: 0 0 auto;
+  min-width: 4ch;
+  font-size: 0.78rem;
+  letter-spacing: 1px;
+  color: var(--amarillo);
+  font-variant-numeric: tabular-nums;
+}
+
+.progreso-tiempo:last-child {
+  text-align: right;
+}
+
+.progreso-slider {
+  flex: 1 1 auto;
+  height: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(
+    to right,
+    var(--rojo) 0%,
+    var(--amarillo) 100%
+  );
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.progreso-slider::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--rojo);
+  border: 2px solid var(--negro);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(229, 37, 33, 0.8);
+  cursor: pointer;
+}
+
+.progreso-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--rojo);
+  border: 2px solid var(--negro);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.progreso-slider:hover,
+.progreso-slider:focus-visible {
+  outline: none;
+  box-shadow: 0 0 12px rgba(229, 37, 33, 0.5);
+}
+
+/* Lista de canciones */
+.musica-lista {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+/* Cada fila: número + título + nota + duración */
+.musica-cancion-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.musica-cancion-btn:hover,
+.musica-cancion-btn:focus-visible {
+  border-color: var(--rojo);
+  background-color: rgba(229, 37, 33, 0.12);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 14px rgba(229, 37, 33, 0.6);
+  transform: translateX(4px);
+  outline: none;
+}
+
+.musica-cancion-btn:active {
+  transform: translateX(2px) scale(0.99);
+}
+
+.cancion-numero {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+  color: var(--verde);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.cancion-titulo {
+  flex: 1 1 auto;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+  line-height: 1.2;
+}
+
+.cancion-play {
+  flex: 0 0 auto;
+  color: var(--amarillo);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.musica-cancion-btn:hover .cancion-play,
+.musica-cancion-btn:focus-visible .cancion-play {
+  color: var(--rojo);
+  transform: scale(1.2);
+}
+
+.cancion-duracion {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Canción activa: resaltada mientras suena */
+.musica-cancion.sonando .musica-cancion-btn {
+  border-color: var(--rojo);
+  background-color: rgba(229, 37, 33, 0.18);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.6);
+}
+
+.musica-cancion.sonando .cancion-play {
+  color: var(--rojo);
+  animation: cancion-late 0.6s ease infinite alternate;
+}
+
+@keyframes cancion-late {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.25);
+  }
+}
+
+/* Barra de progreso bajo la canción activa */
+.cancion-progreso {
+  height: 5px;
+  margin: 0.25rem 0.7rem 0;
+  background-color: rgba(255, 255, 255, 0.15);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.cancion-progreso-barra {
+  height: 100%;
+  background-color: var(--rojo);
+  transition: width 0.25s linear;
+}
+
+/* ===== Barra del reproductor: progreso ARRIBA + controles + volumen ===== */
+.musica-player {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.8rem;
+  margin-top: 1.1rem;
+  padding: 1rem 1.2rem 1.1rem;
+  background-color: rgba(0, 0, 0, 0.4);
+  border: 2px dashed var(--verde);
+  /* Radius moderado: las curvas de 255px "comían" los bordes y la
+     barra de progreso a todo ancho se salía por las esquinas. */
+  border-radius: 18px;
+}
+/* Barra de controles: volumen al lado de anterior/pausa/siguiente/repetir */
+.musica-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  row-gap: 0.6rem;
+}
+/* Volumen compacto dentro de la barra del reproductor */
+.musica-volumen {
+  flex: 0 0 auto;
+  margin-left: 0.6rem; /* aire entre la perilla y el botón de repetir */
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+}
+
+/* ===== Fila de tono: Sin Voz, Brillos (agudos) y Graves (bajos) ===== */
+.musica-perillas {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.9rem 0.6rem;
+  background-color: rgba(0, 0, 0, 0.4);
+  border: 2px dashed var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* Perillas compactas de tono: sin borde propio, se agrupan sueltas */.musica-perillas .musica-volumen {
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+/* Etiqueta/valor bajo cada perilla compacta */
+.musica-perillas .volumen-valor {
+  min-width: 4ch;
+  text-align: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.musica-perillas .perilla-chica:focus-visible {
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .musica-perillas {
+    justify-content: center;
+  }
+}
+
+.control-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--amarillo);
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.control-btn:hover:not(:disabled),
+.control-btn:focus-visible:not(:disabled) {
+  border-color: var(--rojo);
+  color: var(--amarillo);
+  background-color: rgba(229, 37, 33, 0.15);
+  box-shadow: 0 0 14px rgba(229, 37, 33, 0.6);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.control-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.94);
+}
+
+/* Botón principal (pausa) más grande y con borde amarillo */
+.control-principal {
+  width: 56px;
+  height: 56px;
+  border-color: var(--amarillo);
+}
+
+.control-principal:hover:not(:disabled),
+.control-principal:focus-visible:not(:disabled) {
+  border-color: var(--amarillo);
+  box-shadow: 0 0 18px rgba(240, 200, 0, 0.6);
+}
+
+/* Botón "Sin Voz": muestra su nombre debajo del ícono */
+.control-btn .control-nombre {
+  display: block;
+  font-size: 0.55rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+
+.control-btn.activo .control-nombre {
+  color: var(--verde);
+}
+
+/* Botón pequeño (aleatorio / repetir) */
+.control-pequeno {
+  width: 36px;
+  height: 36px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Estado activo: verde brillante para indicar que está encendido */
+.control-pequeno.activo {
+  color: var(--verde);
+  border-color: var(--verde);
+  background-color: rgba(0, 255, 100, 0.1);
+  box-shadow: 0 0 12px rgba(0, 255, 100, 0.4);
+}
+
+.control-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 520px) {
+  .musica-panel {
+    padding: 1rem 0.7rem 1.1rem;
+  }
+
+  .musica-titulo {
+    font-size: 1.3rem;
+  }
+
+  .cancion-titulo {
+    font-size: 0.82rem;
+  }
+
+  .control-principal {
+    width: 46px;
+    height: 46px;
+  }
+  .control-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .musica-controles {
+    gap: 0.4rem;
+  }
+  .musica-volumen {
+    flex: 0 0 auto;
+  }
+
+  .cancion-duracion {
+    font-size: 0.72rem;
+  }
+}
+
+/* ===== Vista "reproduciendo ahora" (estilo YouTube Music) ===== */
+.reproduciendo-ahora {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'imagen info'
+    'imagen letra';
+  gap: 0.4rem 1rem;
+  align-items: center;
+  margin-bottom: 1.2rem;
+  padding: 1rem;
+  background-color: var(--negro-suave);
+  border: 3px solid var(--amarillo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.7), 0 0 20px rgba(240, 200, 0, 0.25);
+  animation: musica-entrada 0.25s ease;
+}
+
+.reproduciendo-imagen {
+  grid-area: imagen;
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border: 3px solid var(--rojo);
+  border-radius: 6px;
+  transform: rotate(-2deg);
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.8);
+  align-self: center;
+}
+
+.reproduciendo-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.reproduciendo-etiqueta {
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--rojo);
+  animation: etiqueta-late 1.2s ease infinite alternate;
+}
+
+@keyframes etiqueta-late {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
+.reproduciendo-titulo {
+  font-size: 1.25rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* Letra dentro de la vista grande, con scroll si es muy larga */
+.reproduciendo-letra {
+  grid-area: letra;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  max-height: 130px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(0, 0, 0, 0.35);
+  border-left: 4px solid var(--verde);
+  border-radius: 4px;
+}
+
+@media (max-width: 520px) {
+  .reproduciendo-ahora {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'imagen'
+      'info'
+      'letra';
+    justify-items: center;
+    text-align: center;
+  }
+  .reproduciendo-imagen {
+    width: 130px;
+    height: 130px;
+  }
+  .reproduciendo-titulo {
+    font-size: 1.05rem;
+  }
+  .reproduciendo-letra {
+    width: 100%;
+  }
+}
+
+
+/* =======================================================
+   MINI-PLAYER PERSISTENTE
+   Reproductor de YouTube visible (esquina inferior derecha,
+   mínimo 200px de ancho como exige YouTube). Canta aunque el
+   panel de Música esté cerrado.
+   ======================================================= */
+.mini-player {
+  position: fixed;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 900;
+  width: 240px;
+  border: 3px solid var(--rojo, #e10600);
+  background: #141414;
+  box-shadow: 0 0 18px rgba(225, 6, 0, 0.45);
+}
+
+.mini-player__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--rojo, #e10600);
+}
+
+.mini-player__nombre {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-player__cerrar {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.1rem 0.25rem;
+}
+
+.mini-player__cerrar:hover {
+  color: #ffdf00;
+}
+
+.mini-player__iframe {
+  display: block;
+  width: 100%;
+  /* Proporción 16:9 dentro de los 240px: el player queda por
+     encima del mínimo de YouTube (200x200). */
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+  background: #000;
+}
+
+/* En pantallas pequeñas se hace un poco menos ancho para no
+   tapar contenido, pero sigue sobre el mínimo de YouTube. */
+@media (max-width: 520px) {
+  .mini-player {
+    width: 208px;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+}
+
+/* =======================================================
+   PORTADA DEL ÁLBUM (estilo YouTube Music)
+   Presentación general del disco: visible al abrir el panel,
+   con EXACTAMENTE el mismo formato de la vista "Sonando ahora"
+   (misma cuadrícula, mismo borde amarillo, misma imagen de
+   160px) para que al alternar entre ambas no salte el layout.
+   ======================================================= */
+/* =======================================================
+   PORTADA DEL ÁLBUM — TODO CENTRADO
+   La carátula queda ARRIBA y centrada; los textos debajo,
+   también centrados. Sin columnas: composición vertical pro.
+   ======================================================= */
+/* =======================================================
+   PORTADA DEL ÁLBUM — CARÁTULA AL LADO, TEXTO CENTRADO
+   Grilla de dos columnas centrada: la carátula a la izquierda
+   y TODA la info a la derecha con alineación vertical centrada
+   y texto centrado dentro de su bloque. Igual que la vista
+   "Sonando ahora" para que al alternar no salte el layout.
+   ======================================================= */
+/* =======================================================
+   PORTADA DEL ÁLBUM — bloque único CENTRADO en la caja
+   La carátula y el texto van JUNTOS (lado a lado) formando
+   un solo bloque; ese bloque queda centrado dentro del marco
+   amarillo con márgenes iguales a ambos lados.
+   ======================================================= */
+.album-portada {
+  display: flex;
+  justify-content: center; /* el grupo entero centrado en la caja */
+  align-items: center;
+  gap: 1.2rem;
+  margin-bottom: 1.2rem;
+  padding: 1.2rem 1rem;
+  background-color: var(--negro-suave);
+  border: 3px solid var(--amarillo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.7), 0 0 20px rgba(240, 200, 0, 0.25);
+  animation: musica-entrada 0.25s ease;
+}
+
+/* Columna izquierda: carátula + botón Ver, juntos. */
+.album-portada__imagen-bloque {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.album-portada__imagen {
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border: 3px solid var(--rojo);
+  border-radius: 8px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* Columna derecha: toda la info centrada verticalmente, y el
+   texto centrado dentro de su bloque. */
+.album-portada__info {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 340px;
+}
+
+/* Etiqueta roja intermitente (EP · 6 Pistas). */
+.album-portada__etiqueta {
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--rojo);
+  animation: etiqueta-late 1.2s ease infinite alternate;
+}
+
+/* Nombre del álbum, centrado. */
+.album-portada__nombre {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* Frase de promoción centrada. */
+.album-portada__frase {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Ficha técnica centrada: cada fila etiqueta + valor en línea al centro. */
+.album-portada__datos {
+  margin: 0.3rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  align-items: center;
+}
+
+.album-portada__fila {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Fila larga (compositores): apilada en columna, centrada. */
+.album-portada__fila--larga {
+  flex-direction: column;
+  gap: 0.1rem;
+  max-width: 340px;
+}
+
+.album-portada__fila dt {
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--verde);
+}
+
+.album-portada__fila dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* En móvil se apila: carátula arriba, textos debajo, todo centrado. */
+@media (max-width: 520px) {
+  .album-portada {
+    flex-direction: column;
+  }
+}.album-portada__imagen-boton {
+  grid-area: imagen;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  line-height: 0;
+  align-self: center;
+}
+
+/* La imagen dentro del botón: mismas medidas de siempre. */
+.album-portada__imagen-boton .album-portada__imagen {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.album-portada__imagen-boton:hover .album-portada__imagen,
+.album-portada__imagen-boton:focus-visible .album-portada__imagen {
+  transform: rotate(0deg) scale(1.05);
+  box-shadow: 6px 7px 0 rgba(0, 0, 0, 0.8), 0 0 18px rgba(240, 200, 0, 0.45);
+}
+
+.album-portada__imagen-boton:focus-visible {
+  outline: 2px solid var(--amarillo);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+/* ===== Modal del arte en grande ===== */
+.album-ampliar {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  overflow-y: auto;
+  /* Fondo oscuro que deja ver el arte en detalle. */
+  background: rgba(0, 0, 0, 0.88);
+  animation: ampliar-entra 0.2s ease;
+}
+
+@keyframes ampliar-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.album-ampliar__caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: min(90vw, 640px);
+  padding: 1rem;
+  background: #141414;
+  border: 3px solid var(--amarillo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.8), 0 0 30px rgba(240, 200, 0, 0.3);
+}
+
+/* El arte en grande: ocupa casi toda la pantalla, sin recortes. */
+.album-ampliar__imagen {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 3px solid var(--rojo);
+  border-radius: 6px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.8);
+}
+
+.album-ampliar__pie {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-align: center;
+}
+
+.album-ampliar__cerrar {
+  padding: 0.45rem 1rem;
+  background-color: var(--rojo);
+  border: 2px solid var(--amarillo);
+  border-radius: 99px;
+  color: #ffffff;
+  font-family: var(--fuente-titulo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.album-ampliar__cerrar:hover,
+.album-ampliar__cerrar:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(240, 200, 0, 0.5);
+  outline: none;
+}
+
+/* =======================================================
+   PORTADA CLICABLE + BOTÓN "VER" + VISTA AMPLIADA
+   La carátula lleva un botón "🔍 Ver" debajo; al pulsarlo se
+   abre el arte en grande (modal) para apreciar la portada.
+   ======================================================= */
+
+/* Bloque que agrupa la imagen y su botón Ver (en la columna de imagen). */
+.album-portada__imagen-bloque {
+  grid-area: imagen;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: center;
+}
+
+/* Botón "Ver": pequeño, rojo con borde amarillo, bajo la carátula. */
+.album-portada__ver {
+  padding: 0.4rem 0.9rem;
+  background-color: var(--rojo);
+  border: 2px solid var(--amarillo);
+  border-radius: 99px;
+  color: #ffffff;
+  font-family: var(--fuente-titulo);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 2px 3px 0 var(--rojo-oscuro);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.album-portada__ver:hover,
+.album-portada__ver:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 12px rgba(240, 200, 0, 0.45);
+  outline: none;
+}
+
+/* ===== Modal del arte en grande ===== */
+.album-ampliar {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  overflow-y: auto;
+  background: rgba(0, 0, 0, 0.88);
+  animation: ampliar-entra 0.2s ease;
+}
+
+@keyframes ampliar-entra {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.album-ampliar__caja {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: min(90vw, 640px);
+  padding: 1rem;
+  background: #141414;
+  border: 3px solid var(--amarillo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.8), 0 0 30px rgba(240, 200, 0, 0.3);
+}
+
+/* El arte en grande: ocupa casi toda la pantalla, sin recortes. */
+.album-ampliar__imagen {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 3px solid var(--rojo);
+  border-radius: 6px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.8);
+}
+
+.album-ampliar__pie {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-align: center;
+}
+
+.album-ampliar__cerrar {
+  padding: 0.45rem 1rem;
+  background-color: var(--rojo);
+  border: 2px solid var(--amarillo);
+  border-radius: 99px;
+  color: #ffffff;
+  font-family: var(--fuente-titulo);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.album-ampliar__cerrar:hover,
+.album-ampliar__cerrar:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(240, 200, 0, 0.5);
+  outline: none;
+}
+
+/* =======================================================
+   BOTÓN "VER" LLAMATIVO (versión nueva)
+   Sustituye al botón plano: ahora es una píldora neón que
+   late, con degradado rojo→amarillo, halo pulsante y flecha
+   que invita al clic para ver el arte en grande.
+   ======================================================= */
+
+/* Píldora punk: esquinas rotas estilo stencil, sin gradientes
+   pulidores. Fondo negro, texto neón, marco rojo rasgado. */
+.album-portada__ver {
+  position: relative;
+  padding: 0.55rem 1.3rem;
+  border: 3px solid var(--rojo);
+  /* Esquinas irregulares: el mismo estilo de cartel del sitio. */
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background-color: var(--negro-suave);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  animation: ver-late-punk 1.6s ease-in-out infinite;
+  transition: transform 0.15s ease;
+}
+
+/* Latido punk: el texto parpadea como letrero de neón gastado y
+   el marco rojo titila. Nada de pulidos: intermitencia cruda. */
+@keyframes ver-late-punk {
+  0%,
+  100% {
+    color: var(--amarillo);
+    text-shadow: 0 0 4px var(--amarillo), 0 0 12px rgba(240, 200, 0, 0.5);
+    box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 8px rgba(229, 37, 33, 0.4);
+  }
+  42% {
+    color: #ffffff;
+    text-shadow: 0 0 6px #ffffff, 0 0 16px var(--amarillo);
+    box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.8);
+  }
+  47% {
+    color: rgba(240, 200, 0, 0.4);
+    text-shadow: none;
+    box-shadow: 3px 4px 0 var(--rojo-oscuro), none;
+  }
+  52% {
+    color: #ffffff;
+    text-shadow: 0 0 6px #ffffff, 0 0 16px var(--amarillo);
+  }
+  60% {
+    color: var(--amarillo);
+    text-shadow: 0 0 4px var(--amarillo), 0 0 12px rgba(240, 200, 0, 0.5);
+  }
+}
+
+/* Al pasar el mouse: se sacude un poco (puño alzado) y el neón
+   queda encendido fijo. */
+.album-portada__ver:hover,
+.album-portada__ver:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff, 0 0 16px var(--amarillo);
+  border-color: var(--amarillo);
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(229, 37, 33, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+  outline: none;
+}
+
+.album-portada__ver:active {
+  transform: translateX(1px) rotate(0deg) scale(0.95);
+}
+
+
+/* =======================================================
+   ESCUCHANOS EN - centrado, botones con el MISMO estilo del
+   boton Ver el arte: marco rojo stencil, fondo negro, texto
+   neon amarillo con parpadeo de neon gastado. El icono lleva
+   el color de su plataforma.
+   ======================================================= */
+.musica-plataformas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+  margin-top: 1.1rem;
+  padding: 1.1rem 1rem 1.2rem;
+  background-color: rgba(0, 0, 0, 0.45);
+  border: 3px solid var(--rojo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.7), 0 0 16px rgba(229, 37, 33, 0.35);
+}
+
+.musica-plataformas__titulo {
+  font-size: 0.9rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+}
+
+.musica-plataformas__fila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.plataforma-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.2rem;
+  border: 3px solid var(--rojo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background-color: var(--negro-suave);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  animation: ver-late-punk 1.6s ease-in-out infinite;
+  transition: transform 0.15s ease;
+}
+
+.plataforma-btn--spotify svg {
+  color: #1db954;
+}
+
+.plataforma-btn--apple svg {
+  color: #fa2d48;
+}
+
+.plataforma-btn--soundcloud svg {
+  color: #ff5500;
+}
+
+.plataforma-btn--youtube svg {
+  color: #ff0000;
+}
+
+.plataforma-btn--spotify:hover,
+.plataforma-btn--spotify:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff;
+  border-color: #1db954;
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(29, 185, 84, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+  outline: none;
+}
+
+.plataforma-btn--apple:hover,
+.plataforma-btn--apple:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff;
+  border-color: #fa2d48;
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(250, 45, 72, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+  outline: none;
+}
+
+.plataforma-btn--soundcloud:hover,
+.plataforma-btn--soundcloud:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff;
+  border-color: #ff5500;
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(255, 85, 0, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+  outline: none;
+}
+
+.plataforma-btn--youtube:hover,
+.plataforma-btn--youtube:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff;
+  border-color: #ff0000;
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(255, 0, 0, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+  outline: none;
+}
+
+.plataforma-btn:active {
+  transform: translateX(1px) rotate(0deg) scale(0.95);
+}
+
+.plataforma-btn svg {
+  flex: 0 0 auto;
+}

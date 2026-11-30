@@ -1,0 +1,92 @@
+/* =======================================================
+   RDS (Redes Sociales) — iconos de las redes de la banda
+   Estilos propios del componente components/Rds.jsx.
+
+   Usa las variables de marca (:root en App.css).
+   Estado base: icono en BLANCO HUESO (--blanco), sin recuadro.
+   HOVER / FOCUS: el icono salta a ROJO DIABLO (--rojo) con brillo.
+   ======================================================= */
+
+.rds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Icono limpio, sin recuadro ni borde */
+.rds-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  color: var(--blanco);
+  background-color: transparent;
+  border: none;
+  /* `color` pinta el SVG (currentColor); el resto da el "pop" del hover */
+  transition: color 0.2s ease, transform 0.15s ease, filter 0.2s ease;
+}
+
+.rds-link svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+/* Al pasar el cursor: icono en rojo diablo, halo y salto */
+.rds-link:hover,
+.rds-link:focus-visible {
+  color: var(--rojo);
+  transform: translateY(-4px) scale(1.12);
+  filter: drop-shadow(0 0 10px rgba(229, 37, 33, 0.9));
+  outline: none;
+}
+
+.rds-link:hover svg,
+.rds-link:focus-visible svg {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 6px rgba(229, 37, 33, 0.9));
+}
+
+.rds-link:active {
+  transform: translateY(-1px) scale(0.96);
+}
+
+/* ===== Responsive ===== */
+
+/* En ESCRITORIO los iconos del footer se mantienen compactos para no
+   agrandar en exceso el pie de página. */
+@media (min-width: 960px) {
+  .rds {
+    gap: 0.7rem;
+  }
+
+  .rds-link {
+    width: 42px;
+    height: 42px;
+  }
+
+  .rds-link svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (max-width: 520px) {
+  .rds {
+    gap: 0.7rem;
+  }
+
+  .rds-link {
+    width: 46px;
+    height: 46px;
+  }
+
+  .rds-link svg {
+    width: 24px;
+    height: 24px;
+  }
+}

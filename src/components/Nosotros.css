@@ -1,0 +1,638 @@
+/* =======================================================
+   NOSOTROS — panel de la banda (components/Nosotros.jsx)
+   Se abre al pulsar la tarjeta "Nosotros" de BarraDeTarjetas.
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro,
+   --amarillo, --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Panel tipo cartel punk, mismo borde irregular que Música.
+   En escritorio la grilla del hero le da la fila y el ancho
+   (ver la regla .nosotros-panel en App.css). */
+.nosotros-panel {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto 1.5rem;
+  padding: 1.2rem 1rem 1.4rem;
+  background-color: var(--negro);
+  background-image: repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 5px,
+      transparent 5px,
+      transparent 12px);
+  border: 3px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.7);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  animation: nosotros-entrada 0.25s ease;
+}
+
+@keyframes nosotros-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(1deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cabecera: título + botón volver (igual que Música) */
+.nosotros-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+.nosotros-titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+}
+
+.nosotros-cerrar {
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nosotros-cerrar:hover,
+.nosotros-cerrar:focus-visible {
+  border-color: var(--rojo);
+  color: var(--amarillo);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 16px rgba(229, 37, 33, 0.7);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+/* =======================================================
+   Botones internos (pestañas): Reseña / Integrantes / Trayectoria
+   ======================================================= */
+.nosotros-tabs {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.nosotros-tab {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.4rem;
+  background-color: var(--negro-suave);
+  border: 2px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+/* Pestaña activa: borde y texto en rojo con neón, como las tarjetas */
+.nosotros-tab--activa {
+  color: var(--amarillo);
+  border-color: var(--rojo);
+  background-color: rgba(229, 37, 33, 0.14);
+  box-shadow: 3px 4px 0 var(--rojo-oscuro), 0 0 14px rgba(229, 37, 33, 0.55);
+  transform: translateY(-2px);
+}
+
+.nosotros-tab:hover,
+.nosotros-tab:focus-visible {
+  color: var(--amarillo);
+  border-color: var(--rojo);
+  background-color: rgba(229, 37, 33, 0.12);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+/* =======================================================
+   Bloques de contenido
+   ======================================================= */
+.nosotros-bloque {
+  animation: nosotros-bloque-entrada 0.2s ease;
+}
+
+@keyframes nosotros-bloque-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nosotros-bloque-titulo {
+  margin: 0 0 0.7rem;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--verde);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.nosotros-texto {
+  margin: 0 0 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* --- Integrantes: retratos de estudio antiguo ---
+   Cada tarjeta es una copia física en papel envejecido: bordes
+   irregulares (clip-path), manchas de humedad, foto sepia con
+   viñeta de lente y cinta adhesiva en dos esquinas. Sin círculos
+   ni llamas: al hover la foto "revela" el color, como positivado. */
+.nosotros-integrantes {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 0 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+/* Copia en papel (horizontal): foto a la izquierda, texto a la derecha,
+   fondo viejo con manchas, borde dentado por clip-path */
+.nosotros-integrante {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem 0.9rem 0.9rem;
+  background-color: #d9cfb6;
+  background-image:
+    /* manchas de humedad / café viejo */
+    radial-gradient(circle at 12% 8%, rgba(96, 74, 40, 0.28) 0%, transparent 26%),
+    radial-gradient(circle at 92% 90%, rgba(96, 74, 40, 0.32) 0%, transparent 30%),
+    radial-gradient(circle at 78% 15%, rgba(120, 96, 55, 0.18) 0%, transparent 22%),
+    /* grano de papel */
+    repeating-linear-gradient(94deg,
+        rgba(90, 70, 40, 0.05) 0px,
+        rgba(90, 70, 40, 0.05) 1px,
+        transparent 1px,
+        transparent 3px);
+  clip-path: polygon(1% 3%, 8% 0, 30% 2%, 55% 0, 78% 2%, 96% 0, 100% 4%,
+      99% 30%, 100% 62%, 98% 88%, 100% 97%, 92% 100%, 68% 98%,
+      42% 100%, 18% 98%, 4% 100%, 0 95%, 2% 60%, 0 32%);
+  box-shadow: 4px 6px 14px rgba(0, 0, 0, 0.65);
+  text-align: left;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  animation: ficha-entrada 0.35s ease backwards;
+}
+
+/* Cada copia cuelga ligeramente torcida, como foto clavada en la pared */
+.nosotros-integrante:nth-child(odd) { transform: rotate(-2deg); }
+.nosotros-integrante:nth-child(even) { transform: rotate(1.6deg); }
+
+/* Cinta adhesiva: una capa cruzada arriba a la izquierda y otra
+   abajo a la derecha, como polaroid pegada al plano de la pared */
+.nosotros-integrante::before,
+.nosotros-integrante::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  width: 52px;
+  height: 16px;
+  background: linear-gradient(105deg,
+      rgba(226, 216, 180, 0.85),
+      rgba(198, 184, 140, 0.8) 55%,
+      rgba(160, 146, 104, 0.85));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+.nosotros-integrante::before {
+  left: 18%;
+  transform: rotate(-5deg);
+}
+
+.nosotros-integrante::after {
+  right: 14%;
+  top: auto;
+  bottom: -8px;
+  transform: rotate(4deg);
+}
+
+/* Entrada escalonada: cada ficha aparece con un pequeño retraso */
+.nosotros-integrante:nth-child(1) { animation-delay: 0s; }
+.nosotros-integrante:nth-child(2) { animation-delay: 0.06s; }
+.nosotros-integrante:nth-child(3) { animation-delay: 0.12s; }
+.nosotros-integrante:nth-child(4) { animation-delay: 0.18s; }
+.nosotros-integrante:nth-child(5) { animation-delay: 0.24s; }
+
+@keyframes ficha-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Al hover: la copia se toma de la pared y se presenta (se endereza,
+   se agranda un poco y cae una sombra más profunda, sin color neón) */
+.nosotros-integrante:hover,
+.nosotros-integrante:focus-within {
+  transform: rotate(0deg) translateY(-6px) scale(1.05);
+  box-shadow: 6px 12px 22px rgba(0, 0, 0, 0.75);
+  z-index: 1;
+}
+
+/* Número de copia: sello de tinta arriba a la izquierda del papel */
+.integrante-numero {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.65rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: rgba(70, 40, 25, 0.55);
+}
+
+/* Retrato del estudio: rectángulo horizontal con marco negro fino,
+   foto en sepia con viñeta de lente vieja y borde interior quemado */
+.integrante-marco {
+  position: relative;
+  flex: 0 0 auto;
+  width: 118px;
+  height: 96px;
+  padding: 3px;
+  background-color: #1d1712;
+  box-shadow:
+    inset 0 0 0 1px rgba(220, 200, 160, 0.25),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.integrante-foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Sepia envejecido + viñeta de lente antigua, todo en un filtro */
+  filter: sepia(0.65) saturate(0.7) contrast(1.1) brightness(0.92);
+  transition: filter 0.35s ease, transform 0.4s ease;
+}
+
+/* Viñeta oscura sobre la foto, como pantalla de cámara antigua */
+.integrante-marco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%,
+      transparent 46%,
+      rgba(20, 12, 6, 0.42) 78%,
+      rgba(10, 6, 3, 0.7) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Al hover la foto "se revela": sale del sepia hacia color con brillo */
+.nosotros-integrante:hover .integrante-foto,
+.nosotros-integrante:focus-within .integrante-foto {
+  filter: sepia(0.15) saturate(1) contrast(1.05) brightness(1);
+  transform: scale(1.07);
+}
+
+/* Al hover el marco retro-ilumina, como luz de mesita de estudio */
+.nosotros-integrante:hover .integrante-marco,
+.nosotros-integrante:focus-within .integrante-marco {
+  box-shadow:
+    inset 0 0 0 1px rgba(241, 201, 48, 0.5),
+    0 4px 14px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(241, 201, 48, 0.25);
+}
+
+/* Rol, escrito a máquina bajo la foto, con tachadura de escribiente */
+.integrante-rol {
+  margin-top: 0;
+  padding: 0.15rem 0.5rem;
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px dashed rgba(70, 40, 25, 0.55);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #4a2f1c;
+  text-shadow: none;
+  position: relative;
+  z-index: 1;
+  transform: rotate(-1deg);
+}
+
+/* Nombre y detalle, como leyenda manuscrita bajo el retrato */
+.integrante-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0; /* permite que el texto se corte con puntos suspensivos */
+}
+
+.integrante-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.integrante-detalle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.integrante-nombre {
+  font-family: var(--fuente-titulo);
+  font-size: 0.92rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #3a2414;
+  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.35);
+}
+
+.integrante-detalle {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: rgba(74, 47, 28, 0.75);
+}
+
+/* --- Anécdotas: recortes de diario, como cartas pegadas en la pared --- */
+.nosotros-anecdotas {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 0 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Cada anécdota es un recorte con borde dentado y línea roja arriba,
+   como nota de prensa envejecida */
+.nosotros-anecdota {
+  position: relative;
+  padding: 0.7rem 0.9rem 0.8rem;
+  background-color: rgba(255, 248, 230, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-left: 4px solid var(--rojo);
+  clip-path: polygon(0 6%, 2% 0, 98% 2%, 100% 10%, 99% 90%, 100% 100%, 3% 98%, 0 92%);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  animation: ficha-entrada 0.3s ease backwards;
+}
+
+.nosotros-anecdota:nth-child(1) { animation-delay: 0s; }
+.nosotros-anecdota:nth-child(2) { animation-delay: 0.07s; }
+.nosotros-anecdota:nth-child(3) { animation-delay: 0.14s; }
+.nosotros-anecdota:nth-child(4) { animation-delay: 0.21s; }
+
+.nosotros-anecdota:hover {
+  transform: translateX(4px);
+  border-color: rgba(229, 37, 33, 0.55);
+}
+
+.anecdota-titulo {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* --- Influencias: fichas de discografía, estilo lomo de vinilo --- */
+.nosotros-influencias {
+  list-style: none;
+  margin: 0;
+  padding: 0.6rem 0 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+/* Cada influencia es una fila de vinilo: banda a la izquierda,
+   origen como etiqueta y una nota al pie */
+.nosotros-influencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.8rem;
+  padding: 0.55rem 0.8rem;
+  background-color: var(--negro-suave);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-left: 4px solid var(--verde);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  animation: ficha-entrada 0.3s ease backwards;
+}
+
+.nosotros-influencia:nth-child(1) { animation-delay: 0s; }
+.nosotros-influencia:nth-child(2) { animation-delay: 0.07s; }
+.nosotros-influencia:nth-child(3) { animation-delay: 0.14s; }
+.nosotros-influencia:nth-child(4) { animation-delay: 0.21s; }
+.nosotros-influencia:nth-child(5) { animation-delay: 0.28s; }
+
+.nosotros-influencia:hover {
+  transform: translateX(4px);
+  border-color: rgba(0, 128, 0, 0.55);
+}
+
+.influencia-banda {
+  font-family: var(--fuente-titulo);
+  font-size: 0.95rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* Etiqueta de país, tipo sello de tinta */
+.influencia-origen {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--verde);
+  border: 1px dashed rgba(0, 128, 0, 0.6);
+  padding: 0.1rem 0.45rem;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+
+/* La nota va en su propia línea, ocupando todo el ancho */
+.nosotros-influencia .nosotros-texto {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 520px) {
+  .nosotros-panel {
+    /* Respeto lateral: que el cartel no toque los bordes de la pantalla */
+    margin: 0 1rem 1.5rem;
+    max-width: none;
+    width: auto;
+    padding: 1rem 0.9rem 1.1rem;
+  }
+
+  .nosotros-titulo {
+    font-size: 1.3rem;
+  }
+
+  /* En móvil las pestañas apilan el icono arriba del texto */
+  .nosotros-tab {
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.7rem;
+  }
+
+  /* En móvil las fichas horizontales se compactan: foto más chica */
+  .nosotros-integrante {
+    gap: 0.7rem;
+    padding: 0.8rem;
+  }
+
+  .integrante-marco {
+    width: 92px;
+    height: 74px;
+  }
+
+  .integrante-nombre {
+    white-space: normal; /* deja que el nombre use dos líneas */
+  }
+
+  .integrante-rol {
+    font-size: 0.55rem;
+  }
+}
+
+/* ===== Escritorio: caja estable entre pestañas =====
+   Solo en ordenador (mismo corte 960px que usa el hero en App.css):
+   todas las pestañas comparten una altura mínima común, así el panel
+   no "salta" de tamaño al pasar de Reseña a Integrantes. En móvil el
+   contenido fluye libre, sin aire vacío. */
+@media (min-width: 960px) {
+  .nosotros-bloque {
+    min-height: 430px;
+  }
+}
+
+/* =======================================================
+   BOTÓN EPK/DOSIER — Descargar dossier de la banda
+   Mismo estilo punk del sitio: marco rojo stencil con
+   esquinas irregulares, fondo negro, texto neón amarillo.
+   Abre el EPK de Google Drive en pestaña nueva.
+   ======================================================= */
+.nosotros-epk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem auto 0;
+  padding: 0.55rem 1.3rem;
+  border: 3px solid var(--rojo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  background-color: var(--negro-suave);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.nosotros-epk svg {
+  color: var(--amarillo);
+  flex: 0 0 auto;
+}
+
+.nosotros-epk:hover,
+.nosotros-epk:focus-visible {
+  color: #ffffff;
+  border-color: var(--amarillo);
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(229, 37, 33, 0.8);
+  transform: translateY(-2px) rotate(-1deg);
+  outline: none;
+}
+
+.nosotros-epk:active {
+  transform: translateY(0) scale(0.95);
+}
+
+/* Versión compacta del EPK, para vivir al centro de la cabecera
+   del panel. Usa el MISMO efecto neón del botón "Ver el arte":
+   el texto parpadea como letrero gastado (animación reutilizada). */
+.nosotros-epk--compacto {
+  margin: 0;
+  padding: 0.45rem 1rem;
+  font-size: 0.72rem;
+  letter-spacing: 1.5px;
+  /* El mismo latido neón del botón "Ver el arte". */
+  animation: ver-late-punk 1.6s ease-in-out infinite;
+}
+
+.nosotros-epk--compacto svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nosotros-epk--compacto:hover,
+.nosotros-epk--compacto:focus-visible {
+  animation: none;
+  color: #ffffff;
+  text-shadow: 0 0 6px #ffffff, 0 0 16px var(--amarillo);
+  border-color: var(--amarillo);
+  box-shadow: 4px 5px 0 var(--rojo-oscuro), 0 0 18px rgba(229, 37, 33, 0.8);
+  transform: translateX(3px) rotate(-1deg);
+}
+
+.nosotros-epk--compacto:active {
+  transform: translateX(1px) rotate(0deg) scale(0.95);
+}
+
+/* Contenedor del EPK: centra el botón al final del panel. */
+.nosotros-epk-contenedor {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.4rem;
+}
+
+.nosotros-epk-contenedor .nosotros-epk {
+  margin: 0;
+}

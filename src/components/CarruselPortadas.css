@@ -1,0 +1,275 @@
+/* =======================================================
+   CARRUSEL DE PORTADAS
+   Estilos propios del componente components/CarruselPortadas.jsx.
+
+   Usa las variables de marca (:root en App.css):
+   marco ROJO DIABLO (--rojo), acentos AMARILLO LLAMARADA (--amarillo),
+   sobre fondo NEGRO para que las portadas destaquen.
+
+   Estructura:
+     .portadas              → contenedor (marco + posición de flechas/puntos)
+     .portadas__pista       → carril con scroll horizontal + scroll-snap
+     .portada               → cada diapositiva (100% del ancho)
+     .portadas__flecha      → botones ‹ › de escritorio
+     .portadas__puntos      → indicadores navegables
+   ======================================================= */
+
+.portadas {
+  position: relative;
+  width: 100%;
+  /* La caja NO se limita en anchura: en ESCRITORIO el carrusel llena su
+     columna (mucho más grande que el antiguo tope de 520px, que lo dejaba
+     como una tarjeta pequeña de móvil). En las versiones anchas del sitio
+     el hero le da su columna; en móvil sigue ocupando el 100%. */
+  margin: 0 auto 1.8rem;
+  /* Marco rojo Diablo con esquina superior derecha recortada:
+     se conserva el lenguaje visual del cuadro anterior. */
+  border: 3px solid var(--rojo);
+  border-radius: 4px 26px 4px 4px;
+  background-color: var(--negro);
+  box-shadow:
+    8px 8px 0 rgba(10, 10, 10, 0.85),
+    0 0 22px rgba(225, 6, 0, 0.55),
+    inset 0 0 34px rgba(225, 6, 0, 0.22);
+  overflow: hidden;
+  box-sizing: border-box;
+  /* No deja que dentro de la columna elástica del layout principal
+     (`.App`, que es flex-column) el cajón se estire en vertical. */
+  flex: 0 0 auto;
+}
+
+/* Foco de teclado: indicador visible sin el azul por defecto. */
+.portadas:focus {
+  outline: none;
+}
+
+.portadas:focus-visible {
+  outline: 3px dashed var(--amarillo);
+  outline-offset: 4px;
+}
+
+/* --- Pista deslizable --- */
+.portadas__pista {
+  display: flex;
+  overflow-x: auto;
+  /* Un "punto de imán" por portada: al soltar, encaja una sola. */
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  /* El eje X lo controla este contenedor (deslizar cambia de portada) y el
+     eje Y sigue siendo del navegador (la página sigue scrolleando). */
+  touch-action: pan-x pan-y;
+  /* Deslizar no debe seleccionar la imagen ni dejar resaltado al soltar. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+
+}
+
+.portadas__pista::-webkit-scrollbar {
+  display: none;
+}
+
+/* --- Cada portada (diapositiva) ---
+   Ocupa justo el ancho del marco; el alto se calcula con el `ratio` para
+   que no cambie al pasar de una imagen a otra (aunque tengan proporciones
+   distintas, todas se encuadran igual dentro de la misma caja). */
+.portada {
+  flex: 0 0 100%;
+  width: 100%;
+  margin: 0;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  background-color: var(--negro);
+  /* La diapositiva recibe el gesto; el deslizamiento lo resuelve la pista. */
+  touch-action: pan-x pan-y;
+}
+
+/* Las portadas se muestran SIEMPRE enteras y a la máxima altura posible:
+   se les fija la proporción real de tus imágenes (1983 × 793 ≈ 2.5:1, un
+   formato panorámico de banner) para que no queden franjas negras.
+
+   IMPORTANTE: la caja va anclada al ANCHO (`width: 100%` + `aspect-ratio`),
+   no al alto. Si se anclara al alto con `height: 100%`, la caja se
+   estiraría dentro del cajón elástico y la imagen saldría deformada.
+
+   ¿Cambiaste las portadas por otras de otra proporción? Actualiza SOLO
+   esta línea, por ejemplo:
+     aspect-ratio: 16 / 9;   (panorámicas 16:9)
+     aspect-ratio: 1 / 1;    (cuadradas, tipo disco)
+     aspect-ratio: 3 / 4;    (verticales, tipo afiche)
+   El resto del carrusel se adapta sin tocar nada más. */
+.portada {
+  aspect-ratio: 1983 / 793;
+}
+
+.portada__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Ya no hace falta `contain`: como la caja TIENE la proporción de la
+     imagen, `cover` la llena exactamente y el carrusel corta cualquier
+     diferencia mínima de proporción entre portadas. Con `contain` las
+     imágenes quedaban aplastadas en una franja central rodeada de negro. */
+  object-fit: cover;
+}
+
+/* Pequeño apagado en las portadas que no están encuadradas: refuerza la
+   sensación de que solo la del centro es la activa. */
+.portada:not(.is-activa) .portada__img {
+  opacity: 0.55;
+  transition: opacity 0.3s ease;
+}
+
+.portada.is-activa .portada__img {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* --- Flechas ‹ › --- */
+.portadas__flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0 0 6px;
+  font-family: var(--fuente-titulo);
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--amarillo);
+  /* Fondo negro translúcido + marco rojo, para que se lean sobre cualquier
+     portada sin taparla del todo. */
+  background-color: rgba(10, 10, 10, 0.72);
+  border: 2px solid var(--rojo);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 rgba(10, 10, 10, 0.8);
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease,
+    transform 0.1s ease;
+}
+
+.portadas__flecha--izq {
+  left: 0.5rem;
+}
+
+.portadas__flecha--der {
+  right: 0.5rem;
+}
+
+.portadas__flecha:hover,
+.portadas__flecha:focus-visible {
+  color: var(--negro);
+  background-color: var(--amarillo);
+  border-color: var(--amarillo);
+  outline: none;
+}
+
+.portadas__flecha:active {
+  transform: translateY(-50%) scale(0.9);
+}
+
+/* --- Puntos indicadores ---
+   Van sobre el borde inferior del marco, centrados. */
+.portadas__puntos {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  /* La franja de puntos no debe bloquear el gesto de deslizar salvo en los
+     propios botones. */
+  pointer-events: none;
+}
+
+.portadas__punto {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  pointer-events: auto;
+  background-color: rgba(245, 242, 236, 0.35);
+  border: 2px solid var(--rojo);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+}
+
+.portadas__punto:hover,
+.portadas__punto:focus-visible {
+  background-color: var(--amarillo);
+  border-color: var(--amarillo);
+  outline: none;
+}
+
+/* El punto de la portada visible se alarga y se enciende en amarillo. */
+.portadas__punto.is-activo {
+  width: 28px;
+  border-radius: 10px;
+  background-color: var(--amarillo);
+  border-color: var(--amarillo);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.8);
+}
+
+/* ===== Responsive ===== */
+
+/* En ESCRITORIO el carrusel gana protagonismo: al ocupar TODO el ancho de
+   la página (ver App.css) la portada se ve bastante más grande; aquí se
+   agrandan también flechas y puntos para acompañarla. */
+@media (min-width: 960px) {
+  .portadas {
+    margin-bottom: 0;
+    box-shadow:
+      10px 10px 0 rgba(10, 10, 10, 0.85),
+      0 0 32px rgba(225, 6, 0, 0.6),
+      inset 0 0 44px rgba(225, 6, 0, 0.22);
+  }
+
+  .portadas__flecha {
+    width: 38px;
+    height: 38px;
+    font-size: 1.75rem;
+  }
+
+  .portadas__punto {
+    width: 10px;
+    height: 10px;
+  }
+
+  .portadas__punto.is-activo {
+    width: 24px;
+  }
+}
+
+/* En móvil estrecho las flechas estorban sobre una portada pequeña:
+   ahí manda el gesto de deslizar (y los puntos siguen para saltar). */
+@media (max-width: 520px) {
+  .portadas__flecha {
+    width: 34px;
+    height: 34px;
+    font-size: 1.6rem;
+  }
+
+  .portadas__punto {
+    width: 10px;
+    height: 10px;
+  }
+
+  .portadas__punto.is-activo {
+    width: 22px;
+  }
+}
+
+/* Si el sistema pide menos movimiento, el salto entre portadas es
+   instantáneo en vez de animado. */
+@media (prefers-reduced-motion: reduce) {
+  .portada__img,
+  .portadas__flecha,
+  .portadas__punto {
+    transition: none;
+  }
+}

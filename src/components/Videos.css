@@ -1,0 +1,588 @@
+/* =======================================================
+   VIDEOS
+   Estilos propios del componente components/Videos.jsx.
+   Marco punk (rojo diablo) coherente con las tarjetas de accesos.
+   ======================================================= */
+
+.videos {
+  margin: 2.5rem 0 3.5rem;
+}
+
+/* Marco con borde recto tipo stencil, igual que el resto del sitio. */
+.videos__marco {
+  position: relative;
+  border: 4px solid var(--rojo);
+  background: var(--negro-suave);
+  box-shadow: 0 0 22px rgba(225, 6, 0, 0.45);
+  /* Recorta el video a las esquinas del marco. */
+  overflow: hidden;
+}
+
+/* El reproductor de YouTube ocupa todo el ancho disponible y no desborda
+   el marco. */
+.videos__player {
+  display: block;
+  width: 100%;
+  /* El iframe no tiene medidas propias, así que el navegador lo dibujaría
+     pequeño por defecto. Forzamos una proporción horizontal 16:9 para que
+     la caja ya sea apaisada de entrada. */
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+  background: #000;
+}
+
+/* Fila que alinea [notas izq.] [frase] [notas der.] en horizontal.
+   Envolvemos la frase para colgar las notas a sus costados sin desplazarla
+   del centro. */
+.videos__con-notas {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+/* Columnas de notas: en columna y abrazando el borde del texto. */
+.videos__notas {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.35rem;
+  align-self: stretch;
+  padding: 0.15rem 0;
+  /* El color se hereda de aquí a los glifos ♪ ♫. */
+  color: var(--amarillo);
+}
+
+/* Cada nota es un glifo suelto que flota mientras aparece y desaparece. */
+.videos__nota {
+  font-size: 1.6rem;
+  line-height: 1;
+  opacity: 0;
+  /* Estado base invisible; el keyframe la enciende y apaga en bucle. */
+  animation: nota-flota 6s ease-in-out infinite;
+  /* El halo amarillo hace que parezcan pequeñas luces de neón. */
+  text-shadow: 0 0 6px var(--amarillo), 0 0 14px rgba(250, 204, 21, 0.6);
+}
+
+/* Cada nota arranca su ciclo en un momento distinto para que no vayan
+   todas a la vez: dan sensación de música que sale a oleadas. */
+.nota-1 {
+  animation-delay: 0s;
+}
+.nota-2 {
+  animation-delay: 2s;
+}
+.nota-3 {
+  animation-delay: 4s;
+}
+
+/* Las notas de la derecha van desfasadas 1s respecto a las de la izquierda,
+   así los dos lados nunca laten al unisono. */
+.videos__notas--der .videos__nota {
+  animation-delay: 1s;
+}
+.videos__notas--der .nota-2 {
+  animation-delay: 3s;
+}
+.videos__notas--der .nota-3 {
+  animation-delay: 5s;
+}
+
+/* Aparición/desaparición flotante: la nota sube mientras se hace visible
+   (con un pequeño giro), se queda un instante encendida y se desvanece
+   mientras sigue subiendo. 4s de ciclo, en bucle infinito. */
+@keyframes nota-flota {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) rotate(-8deg) scale(0.8);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) rotate(-8deg) scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-6px) rotate(6deg) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(10deg) scale(0.85);
+  }
+}
+
+/* Frase de cierre bajo el video: cada verso en su propia línea, centrado.
+   Letras BLANCAS con resplandor AMARILLO (neón de letras claras).
+   El contenedor solo aporta tipografía y color base; las animaciones viven
+   en cada verso (.videos__verso). */
+.videos__frase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  font-family: var(--fuente-marca);
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* ---- Ciclo completo en bucle ----------------------------------------
+   Cada verso recorre SIEMPRE el mismo ciclo de 15s, en bucle infinito:
+     1) ESCRITURA .......... 0s    -> 0.4s  (se revela de izq. a der.)
+     2) NEÓN INTERMITENTE .. 0.4s  -> 11s   (parpadea como luz de neón)
+     3) BORRADO ............ 11s   -> 12s   (toda la frase desaparece junta)
+     4) ESPERA ............. 12s   -> 14s   (2s en blanco, sin texto)
+     5) REAPARICIÓN ....... 14s   -> 15s   (toda la frase vuelve a la vez,
+                                             igual que al principio)
+   El borrado y la reaparición son simultáneos en todos los versos (1s
+   cada uno) y NO dependen del --retraso, que solo escalona la escritura
+   inicial. Los versos van en cascada con --retraso.
+
+   Tiempos clave (15s): 0.4s→2.7%  11s→73.3%  12s→80%  14s→93.3%  15s→100% */
+.videos__verso {
+  --retraso: 0s;
+  position: relative;
+  /* clip-path: inset(0 100% 0 0) = todo oculto; inset(0 0 0 0) = todo
+     visible. El keyframe lo abre de izquierda a derecha para "escribir".
+     Estado base = oculto, porque el ciclo arranca escribiendo. */
+  clip-path: inset(0 100% 0 0);
+  /* Un único animation de ciclo largo: escritura + neón + borrado +
+     espera + reaparición. */
+  animation: ciclo-neon 15s linear var(--retraso) infinite;
+}
+
+/* El ciclo completo del verso (base 15s). Dentro de él metemos el parpadeo
+   interpolando los "fotogramas" de neón (encendido/apagado) entre sí.
+   Solo animamos clip-path, color y text-shadow (propiedades baratas).
+
+   El borrado y la reaparición viven SOLO en los extremos del clip-path,
+   no dentro de los tramos de neón, así no interfieren con el parpadeo. */
+@keyframes ciclo-neon {
+  /* --- 1) ESCRITURA: de 0% a 2.7% (0.4s) se revela el texto --- */
+  0% {
+    clip-path: inset(0 100% 0 0);
+    color: #8a8a70;
+    text-shadow: none;
+  }
+  2.7% {
+    clip-path: inset(0 0 0 0);
+    color: #ffffff;
+    text-shadow: 0 0 4px #fff, 0 0 10px var(--amarillo),
+      0 0 18px var(--amarillo), 0 0 30px var(--amarillo),
+      0 0 48px var(--amarillo);
+  }
+
+  /* --- 2) NEÓN INTERMITENTE: de 2.7% a 73.3% (~10.6s) --- */
+  3.4%,
+  6.7%,   /* apagón corto   */
+  10%,
+  14%,
+  19%,
+  25%,
+  32%,   /* titubeos       */
+  39%,
+  48%,
+  58%,
+  66%
+  {
+    color: #8a8a70;
+    text-shadow: 0 0 3px rgba(250, 204, 21, 0.35);
+  }
+  /* Momentos "encendido" entre cada apagón. */
+  4.2%,
+  8.3%,
+  12%,
+  16.5%,
+  21.5%,
+  28%,
+  35.5%,
+  43%,
+  53%,
+  62%,
+  71% {
+    color: #ffffff;
+    text-shadow: 0 0 4px #fff, 0 0 10px var(--amarillo),
+      0 0 18px var(--amarillo), 0 0 30px var(--amarillo),
+      0 0 48px var(--amarillo);
+  }
+
+  /* --- 3) BORRADO: de 73.3% (11s) a 80% (12s). Toda la frase desaparece
+     a la vez con un desvanecimiento limpio (opacity), no verso por verso. */
+  73.3% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    color: #ffffff;
+    text-shadow: 0 0 4px #fff, 0 0 10px var(--amarillo),
+      0 0 18px var(--amarillo), 0 0 30px var(--amarillo),
+      0 0 48px var(--amarillo);
+  }
+  80% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+    color: #8a8a70;
+    text-shadow: none;
+  }
+
+  /* --- 4) ESPERA: de 80% (12s) a 93.3% (14s). Dos segundos en blanco,
+     con el texto completamente oculto (opacity 0). --- */
+  93.3% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+    color: #8a8a70;
+    text-shadow: none;
+  }
+
+  /* --- 5) REAPARICIÓN: de 93.3% (14s) a 100% (15s). Toda la frase vuelve
+     a la vez con un desvanecimiento inverso, y el clip-path se rearma para
+     que el próximo bucle la vuelva a escribir desde cero. --- */
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    color: #ffffff;
+    text-shadow: 0 0 4px #fff, 0 0 10px var(--amarillo),
+      0 0 18px var(--amarillo), 0 0 30px var(--amarillo),
+      0 0 48px var(--amarillo);
+  }
+}
+
+/* Cursor tipo máquina de escribir: un bloque amarillo que parpadea junto al
+   texto durante la fase de escritura de cada ciclo, y desaparece después. */
+.videos__verso::after {
+  content: '';
+  display: inline-block;
+  width: 0.08em;
+  height: 1em;
+  margin-left: 0.06em;
+  background: var(--amarillo);
+  vertical-align: -0.12em;
+  box-shadow: 0 0 8px var(--amarillo);
+  /* Titila solo el 2.7% inicial del ciclo (lo que dura la escritura). */
+  animation: cursor-titila 15s steps(1, end) var(--retraso) infinite;
+}
+
+@keyframes cursor-titila {
+  0% {
+    opacity: 0;
+  }
+  1.35% {
+    opacity: 1;
+  }
+  2.7% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Cada verso arranca su escritura cuando el anterior ya terminó. */
+.videos__verso:nth-child(1) {
+  --retraso: 0s;
+}
+.videos__verso:nth-child(2) {
+  --retraso: 0.5s;
+}
+.videos__verso:nth-child(3) {
+  --retraso: 1s;
+}
+.videos__verso:nth-child(4) {
+  --retraso: 1.5s;
+}
+
+/* Quien pida menos movimiento ve la frase completa y el neón fijo encendido,
+   sin escritura, parpadeo ni apagón. */
+@media (prefers-reduced-motion: reduce) {
+  .videos__verso {
+    clip-path: none;
+    animation: none;
+    color: #ffffff;
+    text-shadow: 0 0 4px #fff, 0 0 10px var(--amarillo),
+      0 0 18px var(--amarillo), 0 0 30px var(--amarillo),
+      0 0 48px var(--amarillo);
+  }
+
+  .videos__verso::after {
+    display: none;
+  }
+
+  /* Las notas se quedan visibles y quietas, sin flotar. */
+  .videos__nota {
+    opacity: 1;
+    animation: none;
+  }
+}
+
+/* En ESCRITORIO el video y su frase de neón ganan escala: forman la
+   pieza de la columna derecha y no deben verse como una caja pequeña. */
+@media (min-width: 960px) {
+  .videos__frase {
+    font-size: 1.15rem;
+    letter-spacing: 1.5px;
+  }
+
+  .videos__nota {
+    font-size: 1.25rem;
+  }
+}
+
+/* En móvil la frase ocupa más ancho: encogemos las notas para que no
+   aprieten el texto contra los bordes. */
+@media (max-width: 520px) {
+  .videos__con-notas {
+    gap: 0.6rem;
+  }
+
+  .videos__nota {
+    font-size: 1.15rem;
+  }
+}
+
+/* Etiqueta opcional sobre el marco (no usada por ahora, lista por si acaso). */
+.videos__titulo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.35rem 0.75rem;
+  background: var(--rojo);
+  color: var(--blanco);
+  font-family: var(--fuente-titulo);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* =======================================================
+   PANEL EN PAUSA
+   Lo que se ve en las láminas que NO están activas: un panel
+   sobrio con el título y el ícono de play. Sin ventanas de
+   aviso; mismo tamaño 16:9 que el reproductor.
+   ======================================================= */
+.videos__pausa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 1.2rem;
+  text-align: center;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.35) 0 12px,
+      rgba(0, 0, 0, 0.15) 12px 24px
+    ),
+    #141414;
+}
+
+.videos__pausa-icono {
+  font-size: 1.8rem;
+  line-height: 1;
+  color: #ffdf00;
+  text-shadow: 0 0 10px rgba(255, 223, 0, 0.5);
+}
+
+.videos__pausa-nombre {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #cfcfcf;
+}
+
+/* =======================================================
+   AVISO DE PREVENCIÓN (sin usar por ahora, estilos reservados
+   por si se vuelven a necesitar ventanas de aviso).
+   ======================================================= */
+.videos__prevencion {
+  /* Igual que .videos__player: proporción 16:9 para reservar el
+     espacio exacto del reproductor antes de que exista. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding: 1.2rem;
+  text-align: center;
+  /* Fondo oscuro con textura punk para que el aviso se lea bien
+     dentro del marco rojo. */
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.35) 0 12px,
+      rgba(0, 0, 0, 0.15) 12px 24px
+    ),
+    #141414;
+}
+
+.videos__prevencion-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffdf00;
+  text-shadow: 0 0 10px rgba(255, 223, 0, 0.5);
+}
+
+.videos__prevencion-texto {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #f5f5f5;
+}
+
+.videos__prevencion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.videos__prevencion-boton {
+  display: inline-block;
+  padding: 0.55rem 1.1rem;
+  border: 2px solid #e10600;
+  background: #141414;
+  color: #f5f5f5;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.videos__prevencion-boton:hover,
+.videos__prevencion-boton:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(225, 6, 0, 0.6);
+}
+
+/* Botón principal: fondo rojo para destacar la acción deseada. */
+.videos__prevencion-boton--principal {
+  background: #e10600;
+  border-color: #e10600;
+  color: #ffffff;
+}
+
+/* =======================================================
+   CARRUSEL DE VIDEOS
+   Tira horizontal deslizable: scroll-snap para el dedo, flechas
+   a los lados y puntos indicadores debajo. Solo se ve UN video
+   a la vez (cada lámina mide el ancho completo de la tira).
+   ======================================================= */
+
+/* Fila que alinea [flecha izq.] [tira] [flecha der.]. */
+.videos__carrusel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* La tira es la parte deslizable: scroll horizontal suave, snap a la
+   lámina y sin barra de scroll visible (el dedo y las flechas bastan). */
+.videos__tira {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none; /* Firefox: sin barra. */
+}
+.videos__tira::-webkit-scrollbar {
+  display: none; /* Chrome/Safari: sin barra. */
+}
+
+/* Cada lámina ocupa TODO el ancho visible de la tira, así siempre se
+   ve un solo video alineado; el siguiente queda asomando fuera. */
+.videos__lamina {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* Título del clip: neón amarillo coherente con la frase. */
+.videos__nombre {
+  margin: 0.8rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  text-align: center;
+  color: #ffdf00;
+  text-shadow: 0 0 10px rgba(255, 223, 0, 0.5);
+}
+
+/* Flechas de navegación: botones redondos estilo punk (rojo/neón). */
+.videos__flecha {
+  flex: 0 0 auto;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--rojo);
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.85);
+  color: #ffdf00;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.videos__flecha:hover:not(:disabled),
+.videos__flecha:focus-visible:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 12px rgba(225, 6, 0, 0.6);
+}
+
+.videos__flecha:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Puntos indicadores debajo del carrusel. */
+.videos__puntos {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.videos__punto {
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  border: 2px solid var(--rojo);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.videos__punto--activo {
+  background: var(--rojo);
+  box-shadow: 0 0 8px rgba(225, 6, 0, 0.7);
+}
+
+/* En escritorio las flechas quedan fuera del marco, más separadas. */
+@media (min-width: 960px) {
+  .videos__flecha {
+    width: 2.8rem;
+    height: 2.8rem;
+    font-size: 1.6rem;
+  }
+}

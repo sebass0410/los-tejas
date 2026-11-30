@@ -1,0 +1,583 @@
+/* =======================================================
+   CARRUSEL DE LOGOS — estilos propios del logo rotativo
+   Estilos del componente components/CarruselLogos.jsx.
+
+   Antes vivían dentro de App.css, mezclados con el banner y las
+   taglines. Al moverlos aquí, el tamaño y los efectos del logo se
+   ajustan en un único archivo sin tocar el resto de la página.
+
+   Para cambiar el tamaño del logo solo hay que tocar `--logo-tamano`
+   (abajo): es el ancho/alto máximo de la caja donde encaja el PNG.
+   ======================================================= */
+
+:root {
+  /* Duración de la descarga eléctrica. Atada al mismo valor que
+     MS_POR_LOGO en CarruselLogos.jsx: si cambias uno, cambia el otro. */
+  --logo-duracion: 5.5s;
+
+  /* TAMAÑO DEL LOGO (base). Es el lado de la caja donde se apilan los logos.
+     En escritorio se amplía a 170px (ver media query más abajo).
+     IMPORTANTE: la caja SIEMPRE mide esto; no cambia al rotar. Si quieres
+     que un logo concreto se vea más grande/pequeño, no toques esto: añade
+     su escalado en ESCALA_POR_LOGO (CarruselLogos.jsx) y el CSS lo aplicará
+     por dentro sin mover nada. Este valor debe coincidir con
+     LOGO_TAMANO_BASE del componente. */
+  --logo-tamano: 110px;
+
+  /* ESCALA POR DEFECTO de un logo (1 = tamaño normal). El componente la
+     sobreescribe por logo con un valor inline cuando hace falta. */
+  --logo-escala: 1;
+}
+
+/* Caja que apila los logos uno encima de otro (crossfade).
+   Todos los .band-logo son absolutos dentro para poder alternarlos
+   sin que el banner cambie de tamaño ni dé saltos.
+   `overflow: visible` es CLAVE: deja que el logo salga disparado del
+   marco al entrar (zoom + giro) en vez de que el banner lo recorte. */
+.band-logo-box {
+  position: relative;
+  display: block;
+  /* `margin: 0 auto` centra la caja; los laterales también a 0 para que el
+     contenedor no empuje nada hacia abajo y el logo quede casi al tope. */
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--logo-tamano);
+  aspect-ratio: 1 / 1;
+  /* SIN fondo, borde, sombra de caja ni contorno: la caja solo existe para
+     apilar los logos, nunca debe verse como un recuadro. */
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  overflow: visible;
+  /* Sin `perspective` ni `preserve-3d`: las animaciones son 2D
+     (translate/rotate/scale/skew) y aplanarlas en 3D obligaba al
+     navegador a rasterizar el conjunto, lo que emborronaba los efectos
+     y apagaba el desgarro del glitch. En 2D todo se compone nítido. */
+  isolation: isolate;
+}
+
+/* Envoltorio interno que aplica la escala del logo SIN tocar el layout.
+   Vive dentro de la capa (.band-logo--layer) y agrupa la placa, el clon
+   RGB y la chispa eléctrica, de modo que todos escalan juntos.
+
+   `transform-origin: center` hace que el logo crezca desde su centro y
+   quede centrado. Como es un `transform`, el agrandado NO ocupa más
+   espacio: la caja (.band-logo-box) mantiene su tamaño fijo y nada de lo
+   que hay debajo (portadas, tarjetas) se mueve.
+
+   Va en un nodo PROPIO (no en la capa ni en las imágenes) a propósito:
+   así su `transform: scale()` no choca con las animaciones de transform
+   que corren en la capa activa (golpe) y en el clon RGB (glitch). */
+.band-logo__escala {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: scale(var(--logo-escala));
+  transform-origin: center;
+}
+
+/* Placa base: la imagen nítida. Es la silueta "sólida" que nunca se
+   rompe; el desgarro del glitch lo aporta su clon `.band-logo__rgb`. */
+.band-logo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Por debajo de los efectos (clon RGB en 3, chispa eléctrica en 4) para
+     que el desgarro y los arcos se vean por encima de la placa nítida. */
+  z-index: 2;
+  /* Resplandor rojo + sombra dura, sutiles, para que el logo flote
+     sobre la imagen de fondo sin quemarla. */
+  filter: drop-shadow(0 0 10px rgba(225, 6, 0, 0.4)) drop-shadow(0 5px 12px rgba(0, 0, 0, 0.7));
+}
+
+/* Clon del logo que hace de "copia RGB": mismo tamaño y recorte que la
+   placa base para que sus franjas encajen píxel a píxel. Arranca oculto
+   y solo se enciende durante el tramo de glitch de la entrada.
+
+   OJO con el blend: antes tenía `mix-blend-mode: screen`, que sobre un
+   PNG oscuro/transparente SUMA luz y el desgarro desaparecía. Aquí se
+   deja en modo normal (visible sobre cualquier imagen) y el corte se
+   logra con clip-path + desplazamiento + drop-shadow de color. */
+.band-logo__rgb {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+  /* Por encima del logo: el desgarro RGB pisa la imagen base. */
+  z-index: 3;
+  will-change: transform, opacity, filter, clip-path;
+}
+
+/* ===========================================================
+   DESCARGA ELÉCTRICA — resplandor eléctrico pegado a la silueta
+   -----------------------------------------------------------
+   Tres capas que son COPIAS de la propia imagen del logo. En vez de
+   dibujar un marco (border-radius + box-shadow, que se veía como un
+   cuadro alumbrado), cada capa se ilumina con `drop-shadow`: ese filtro
+   CALCA el canal alfa del PNG, así que el resplandor amarillo ciñe el
+   contorno REAL de cada logo —se acopla a su forma— y no un rectángulo.
+
+   El efecto corre DURANTE TODA la presentación del logo: su duración es
+   la variable CSS `--logo-duracion`, atada al mismo valor que el
+   temporizador de CarruselLogos.jsx (MS_POR_LOGO). */
+
+/* Contenedor del efecto: mismas medidas y recorte que la placa base
+   (inset 0 + object-fit contain), para que cada copia encaje píxel a
+   píxel sobre el logo y su resplandor caiga justo en el borde.
+   z-index 4 → por encima del logo (2) y del clon RGB (3). */
+.band-logo__chispa {
+  position: absolute;
+  inset: 0;
+  display: block;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Arco base: copia del logo invisible (opacity 0) que solo se manifiesta
+   a través de su resplandor. `filter: drop-shadow` en varias capas forma
+   el halo amarillo siguiendo la silueta; `clip-path` recorta qué tramo
+   del CONTORNO se enciende en cada instante, para que la corriente
+   recorra el borde en vez de iluminarlo todo de golpe.
+
+   No hay `border` ni `box-shadow` a propósito: eran ellos los que
+   dibujaban el rectángulo alrededor del logo. */
+.band-logo__chispa-arco {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  /* Halo AMARILLO Llamarada (--amarillo) en dos capas: un núcleo
+     amarillo claro y un derrame más ancho y cálido. */
+  filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.95))
+    drop-shadow(0 0 12px rgba(250, 204, 21, 0.75));
+  will-change: opacity, transform, clip-path;
+}
+
+.band-logo__chispa-arco:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.band-logo__chispa-arco:nth-child(2) {
+  animation-delay: calc(var(--logo-duracion) / 3);
+}
+
+.band-logo__chispa-arco:nth-child(3) {
+  animation-delay: calc(var(--logo-duracion) / 1.5);
+}
+
+/* Solo el logo ACTIVO enciende la descarga, y lo hace durante TODA la
+   presentación (var(--logo-duracion)): arranca justo cuando entra el
+   logo y se apaga justo cuando toca el relevo. */
+.band-logo--layer.is-active .band-logo__chispa {
+  animation: logo-electrico-fondo var(--logo-duracion) linear infinite;
+}
+
+.band-logo--layer.is-active .band-logo__chispa-arco {
+  animation: logo-electrico-arco calc(var(--logo-duracion) / 4) steps(1, end) infinite;
+}
+
+/* Fogonazo de fondo: la pantalla se electriza (sube y baja la luz) sin
+   llegar nunca a apagarse del todo, para que el efecto se sienta vivo
+   de principio a fin de la presentación. */
+@keyframes logo-electrico-fondo {
+  0% {
+    opacity: 0.35;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  20% {
+    opacity: 0.28;
+  }
+  34% {
+    opacity: 0.95;
+  }
+  46% {
+    opacity: 0.4;
+  }
+  58% {
+    opacity: 0.8;
+  }
+  70% {
+    opacity: 0.3;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+/* Arco recorriendo el contorno: cada keyframe deja visible una BANDA
+   distinta de la silueta, así el halo amarillo va saltando de un tramo
+   del borde a otro (arriba → derecha → abajo → izquierda…) en vez de
+   iluminar el logo entero a la vez. Un pequeño `translate` añade el
+   temblor de la corriente. `steps(1, end)` evita las transiciones
+   suaves: el arco APARECE Y DESAPARECE de golpe, como una chispa real. */
+@keyframes logo-electrico-arco {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+    clip-path: polygon(0 0, 42% 0, 42% 12%, 0 12%);
+    transform: translate3d(-2px, 0, 0);
+  }
+  20% {
+    opacity: 0.15;
+    clip-path: polygon(58% 88%, 100% 88%, 100% 100%, 58% 100%);
+    transform: translate3d(2px, 0, 0);
+  }
+  35% {
+    opacity: 1;
+    clip-path: polygon(88% 12%, 100% 12%, 100% 62%, 88% 62%);
+    transform: translate3d(0, -2px, 0);
+  }
+  50% {
+    opacity: 0.2;
+    clip-path: polygon(0 34%, 12% 34%, 12% 88%, 0 88%);
+    transform: translate3d(0, 2px, 0);
+  }
+  65% {
+    opacity: 1;
+    clip-path: polygon(12% 0, 74% 0, 74% 10%, 12% 10%);
+    transform: translate3d(-2px, 0, 0);
+  }
+  80% {
+    opacity: 0.25;
+    clip-path: polygon(24% 90%, 86% 90%, 86% 100%, 24% 100%);
+    transform: translate3d(2px, 0, 0);
+  }
+  95% {
+    opacity: 0.9;
+    clip-path: polygon(88% 28%, 100% 28%, 100% 74%, 88% 74%);
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    clip-path: polygon(88% 28%, 100% 28%, 100% 74%, 88% 74%);
+  }
+}
+
+/* Variante serena (prefers-reduced-motion): sin saltos de recorte; el
+   resplandor solo respira sobre la silueta, iluminándose y apagándose. */
+@keyframes logo-electrico-respirar {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes logo-electrico-serena {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+/* ===========================================================
+   TRANSICIÓN DE LOGOS — sistema en 2 nodos por logo
+   -----------------------------------------------------------
+   Cada logo se pinta con DOS nodos que comparten la misma imagen:
+     · .band-logo            → la placa base (nítida, a color)
+     · .band-logo__rgb       → un clon con clip-path propio que hace
+                               de "señal dañada" desplazándose en RGB
+   Esto es CLAVE: antes el glitch y el flash escribían los dos la
+   propiedad `filter` sobre el MISMO nodo, así que la última animación
+   de la cascada pisaba a la otra y el glitch (rojo/cian) nunca se veía.
+   Al separarlos en dos nodos, transform / clip-path / filter dejan de
+   pelearse y las tres capas de efecto se SUMAN de verdad.
+=========================================================== */
+.band-logo--layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  /* Capa inactiva por debajo de la activa, para que el relevo se vea
+     siempre en el orden correcto. */
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  /* Estado de reposo del logo que SALE: sigue girando un poco (heredando
+     el ángulo del golpe) mientras se funde y se encoge hacia el fondo. */
+  transform: rotate(-6deg) scale(0.82) translateY(6%);
+  transition:
+    opacity 0.28s linear,
+    transform 0.5s cubic-bezier(0.55, 0, 0.7, 0.2),
+    visibility 0s linear 0.5s;
+  will-change: transform, opacity;
+}
+
+/* --- Logo activo: firma visual con 3 efectos en paralelo ---
+   (1) Golpe   → entrada lateral con rebote decreciente (transform)
+   (2) Glitch  → clon RGB con franjas desalineadas (clip-path + filter)
+   (3) Flash   → fogonazo rojo de concierto (filter brightness)
+
+   Nota: en CarruselLogos.jsx el logo activo se monta como nodo NUEVO en
+   cada cambio (key atada al índice). Por eso estas animaciones corren de
+   verdad cada vez: quitar/poner una clase no reinicia una animación
+   CSS, solo el remonte del elemento lo hace. */
+.band-logo--layer.is-active {
+  z-index: 2;
+  visibility: visible;
+  opacity: 1;
+  /* Sin transición de opacidad: la apertura la lleva la animación
+     `band-logo-aparecer`, para que el logo entre fundiéndose y el
+     desgarro del glitch se vea sobre la imagen a medio revelar. */
+  transition: visibility 0s;
+  /* Firma de entrada, 1s exacto en sincronía:
+       aparecer → fundido de entrada (opacity)
+       golpe    → latigazo lateral con aterrizaje (transform)
+       flash    → fogonazo rojo de concierto (filter/brightness) */
+  animation:
+    band-logo-aparecer 1s ease-out both,
+    band-logo-golpe 1s cubic-bezier(0.16, 1, 0.3, 1) both,
+    band-logo-flash 1s ease-out both;
+  backface-visibility: hidden;
+}
+
+/* Opacidad de entrada: arranca casi invisible y se revela en el primer
+   tercio, para que el glitch del clon RGB tenga dónde "verse". */
+@keyframes band-logo-aparecer {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.35;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* El clon RGB hace el desgarro DURANTE TODO el segundo (1s), para que el
+   glitch se vea claramente y no se apague antes que el golpe.
+   `steps(1, end)` = el recorte SALTA de una franja a otra sin interpolar:
+   eso es lo que produce el parpadeo digital (un `steps` grande haría
+   transiciones suaves y se vería como un barrido, no como un glitch). */
+.band-logo--layer.is-active .band-logo__rgb {
+  animation: band-logo-glitch 1s steps(1, end) both;
+}
+
+/* ===========================================================
+   (1) GOLPE — latigazo lateral que se asienta
+   Más recorrido al principio y frenada larga al final: la curva
+   cubic-bezier(0.16,1,0.3,1) hace que el logo "aterrice" en vez de
+   rebotar sin control. */
+@keyframes band-logo-golpe {
+  0% {
+    transform: translateX(-42%) rotate(-18deg) scale(1.65) skewX(-14deg);
+  }
+  22% {
+    transform: translateX(26%) rotate(10deg) scale(0.82) skewX(8deg);
+  }
+  42% {
+    transform: translateX(-13%) rotate(-6deg) scale(1.18) skewX(-5deg);
+  }
+  60% {
+    transform: translateX(7%) rotate(3.5deg) scale(0.94) skewX(2.5deg);
+  }
+  76% {
+    transform: translateX(-3%) rotate(-1.6deg) scale(1.05) skewX(-1.2deg);
+  }
+  89% {
+    transform: translateX(1.2%) rotate(0.6deg) scale(0.99);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg) scale(1) skewX(0);
+  }
+}
+
+/* ===========================================================
+   (2) GLITCH — franjas desplazadas en RGB
+   Cada keyframe recorta el clon en una banda, la corre a un lado y le
+   mete desplazamiento cromático rojo/cian/amarillo/verde. Al ir en un
+   nodo aparte (`.band-logo__rgb`), este efecto no compite con el flash
+   de la placa base: los dos se SUMAN.
+
+   Se animan juntos `clip-path` + `transform` + `filter` + `opacity` y el
+   shorthand usa `steps(1, end)`: el recorte SALTA de una franja a otra
+   sin interpolar, que es lo que se ve como glitch digital (un barrido
+   suave parecería un temblor, no un corte). */
+@keyframes band-logo-glitch {
+  /* Cada banda es ANCHA (30-40% del alto) y se corre 25-40px: así el corte
+     se ve a simple vista y no como un temblor fino. La opacidad se mantiene
+     alta buena parte del segundo para que el desgarro domine la escena. */
+  0% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 32%, 0 32%);
+    transform: translateX(-40px) skewX(14deg);
+    filter: drop-shadow(16px 0 0 rgba(0, 235, 255, 0.95))
+      drop-shadow(-16px 0 0 rgba(255, 0, 90, 0.95));
+  }
+  12% {
+    opacity: 1;
+    clip-path: polygon(0 30%, 100% 30%, 100% 64%, 0 64%);
+    transform: translateX(36px) skewX(-12deg);
+    filter: drop-shadow(-18px 6px 0 rgba(0, 235, 255, 0.9))
+      drop-shadow(18px -6px 0 rgba(255, 0, 90, 0.9));
+  }
+  24% {
+    opacity: 1;
+    clip-path: polygon(0 58%, 100% 58%, 100% 100%, 0 100%);
+    transform: translateX(-32px) skewX(16deg);
+    filter: drop-shadow(16px -4px 0 rgba(0, 235, 255, 0.95))
+      drop-shadow(-16px 4px 0 rgba(255, 0, 90, 0.95));
+  }
+  36% {
+    opacity: 1;
+    clip-path: polygon(0 10%, 100% 10%, 100% 46%, 0 46%);
+    transform: translateX(30px) skewX(-14deg);
+    filter: drop-shadow(-15px 0 0 rgba(250, 204, 21, 0.95))
+      drop-shadow(15px 0 0 rgba(34, 197, 94, 0.9));
+  }
+  48% {
+    opacity: 1;
+    clip-path: polygon(0 44%, 100% 44%, 100% 82%, 0 82%);
+    transform: translateX(-28px) skewX(12deg);
+    filter: drop-shadow(14px 0 0 rgba(0, 235, 255, 0.9))
+      drop-shadow(-14px 0 0 rgba(255, 0, 90, 0.9));
+  }
+  60% {
+    opacity: 0.95;
+    clip-path: polygon(0 0, 100% 0, 100% 28%, 0 28%);
+    transform: translateX(22px) skewX(-10deg);
+    filter: drop-shadow(-12px 4px 0 rgba(0, 235, 255, 0.85))
+      drop-shadow(12px -4px 0 rgba(255, 0, 90, 0.85));
+  }
+  72% {
+    opacity: 0.8;
+    clip-path: polygon(0 64%, 100% 64%, 100% 100%, 0 100%);
+    transform: translateX(-16px) skewX(8deg);
+    filter: drop-shadow(9px 0 0 rgba(250, 204, 21, 0.7))
+      drop-shadow(-9px 0 0 rgba(255, 0, 90, 0.7));
+  }
+  84% {
+    opacity: 0.55;
+    clip-path: polygon(0 20%, 100% 20%, 100% 50%, 0 50%);
+    transform: translateX(10px) skewX(-6deg);
+    filter: drop-shadow(-5px 0 0 rgba(0, 235, 255, 0.45))
+      drop-shadow(5px 0 0 rgba(255, 0, 90, 0.45));
+  }
+  100% {
+    opacity: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    transform: translateX(0) skewX(0);
+    filter: none;
+  }
+}
+
+/* ===========================================================
+   (3) FLASH — fogonazo de flash de concierto
+   Brillo y saturación fuertes en el primer instante y caída rápida.
+   Antes esto vivía en el mismo nodo que el glitch y le borraba los
+   desplazamientos RGB; ahora la placa base hace el flash y el clon
+   se encarga del color roto. */
+@keyframes band-logo-flash {
+  0% {
+    filter: drop-shadow(0 0 24px rgba(255, 30, 0, 0.85)) brightness(1.85) contrast(1.6)
+      saturate(1.7);
+  }
+  18% {
+    filter: drop-shadow(0 0 18px rgba(255, 20, 0, 0.6)) brightness(1.35) contrast(1.3)
+      saturate(1.35);
+  }
+  42% {
+    filter: drop-shadow(0 0 12px rgba(225, 6, 0, 0.45)) brightness(1.08) contrast(1.08)
+      saturate(1.08);
+  }
+  100% {
+    filter: drop-shadow(0 0 10px rgba(225, 6, 0, 0.4)) drop-shadow(0 5px 12px rgba(0, 0, 0, 0.7))
+      brightness(1) contrast(1) saturate(1);
+  }
+}
+
+/* ===========================================================
+   ESCRITORIO — logo más grande en la cabecera
+   -----------------------------------------------------------
+   En pantallas amplias el logo crece para llenar la cabecera. Al ser una
+   `transform`/tamaño de caja interno (basado en --logo-tamano) el resto
+   de la página no se mueve más allá de lo que ocupa la propia caja.
+
+   Se sube en dos tramos para que en monitores anchos el logo gane
+   protagonismo sin que la cabecera se coma la primera pantalla:
+     · 960px  → 150px (el doble que en móvil)
+     · 1280px → 190px (monitores de escritorio) */
+@media (min-width: 960px) {
+  :root {
+    --logo-tamano: 150px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --logo-tamano: 190px;
+  }
+}
+
+/* ===========================================================
+   ACCESIBILIDAD — movimiento reducido
+   -----------------------------------------------------------
+   Si el sistema pide "menos movimiento" (Windows > Accesibilidad >
+   Efectos visuales, o el flag del navegador), se quitan las
+   animaciones AGRESIVAS: latigazo lateral, glitch y flash.
+
+   IMPORTANTE: aquí NO se apaga todo. Se deja SOLO la descarga eléctrica
+   en su variante serena (sin latigazos ni saltos de recorte), que es un
+   efecto suave y lento (no desorienta) y sirve de transición digna entre
+   logos. Antes este bloque hacía `display:none` de todo, así que con esa
+   preferencia activa la transición se veía como un simple "cambio de
+   imagen" — justo el síntoma reportado.
+=========================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .band-logo--layer {
+    transform: none;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+  }
+
+  .band-logo--layer.is-active {
+    transform: none;
+    /* Sin golpe, sin flash: entrada limpia por fundido. */
+    animation: none;
+    transition: opacity 0.4s ease, visibility 0s;
+  }
+
+  /* Glitch apagado (usa saltos bruscos de color y posición). */
+  .band-logo__rgb,
+  .band-logo--layer.is-active .band-logo__rgb {
+    display: none;
+    animation: none;
+  }
+
+  /* Descarga eléctrica serena: se conserva, más lenta y sin latigazos
+     laterales, para que la transición siga teniendo un efecto visible
+     aunque haya menos movimiento. */
+  .band-logo--layer.is-active .band-logo__chispa {
+    animation: logo-electrico-respirar 2.4s ease-in-out infinite;
+  }
+
+  .band-logo--layer.is-active .band-logo__chispa-arco {
+    animation: logo-electrico-serena 2.4s ease-in-out infinite;
+  }
+}

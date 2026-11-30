@@ -1,0 +1,147 @@
+/* =======================================================
+   ADVERTENCIA +18
+   Pantalla completa previa a la página. Estilo punk:
+   fondo negro texturizado, marco rojo, neón amarillo.
+   ======================================================= */
+
+.advertencia {
+  /* Cubre TODO el viewport y queda por encima de todo lo demás. */
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  overflow-y: auto;
+  background:
+    repeating-linear-gradient(-45deg,
+      rgba(20, 20, 20, 0.95) 0 14px,
+      rgba(0, 0, 0, 0.95) 14px 28px),
+    #000000;
+}
+
+.advertencia__caja {
+  max-width: 520px;
+  width: 100%;
+  border: 3px solid #e10600;
+  box-shadow: 0 0 30px rgba(225, 6, 0, 0.45);
+  padding: 2rem 1.6rem;
+  text-align: center;
+  background: #141414;
+}
+
+/* Sello circular 18+: rojo diablo con borde punteado amarillo. */
+.advertencia__sello {
+  width: 5.2rem;
+  height: 5.2rem;
+  margin: 0 auto 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e10600;
+  border: 3px dashed #ffdf00;
+  color: #ffffff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.advertencia__titulo {
+  margin: 0 0 0.9rem;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffdf00;
+  text-shadow: 0 0 12px rgba(255, 223, 0, 0.55);
+}
+
+.advertencia__texto {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #f5f5f5;
+}
+
+.advertencia__texto--ley {
+  font-size: 0.82rem;
+  color: #cfcfcf;
+}
+
+/* Lista de avisos: cada línea con una ✖ roja al lado. */
+.advertencia__lista {
+  margin: 0 0 1.1rem;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.advertencia__item {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.92rem;
+  color: #f5f5f5;
+}
+
+.advertencia__item::before {
+  content: '✖';
+  position: absolute;
+  left: 0;
+  color: #e10600;
+  font-weight: 700;
+}
+
+/* Botones: mismos del marco punk, uno rojo (entrar) y otro apagado. */
+.advertencia__botones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.advertencia__boton {
+  padding: 0.7rem 1.2rem;
+  border: 2px solid #e10600;
+  background: #141414;
+  color: #f5f5f5;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.advertencia__boton:hover,
+.advertencia__boton:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 0 14px rgba(225, 6, 0, 0.6);
+}
+
+.advertencia__boton--entrar {
+  background: #e10600;
+  color: #ffffff;
+}
+
+.advertencia__pie {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #9a9a9a;
+}
+
+/* En pantallas muy pequeñas la caja respira menos. */
+@media (max-width: 420px) {
+  .advertencia__caja {
+    padding: 1.4rem 1rem;
+  }
+
+  .advertencia__sello {
+    width: 4.4rem;
+    height: 4.4rem;
+    font-size: 1.25rem;
+  }
+}

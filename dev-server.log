@@ -1,0 +1,91 @@
+﻿
+> los-tejas@0.1.0 start
+> react-scripts start
+
+npm.cmd : (node:33644) [DEP_WEBPACK_DEV_SERVER_ON_AFTER_SETUP_MIDDLEWARE] DeprecationWarning: 'onAfterSetupMiddleware' 
+option is deprecated. Please use the 'setupMiddlewares' option.
+En línea: 1 Carácter: 213
++ ... es para Moviles\Los Tejas Punk\los-tejas'; npm.cmd start *>&1 | Out-F ...
++                                                ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:33644) [D...ewares' option.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-deprecation ...` to show where the warning was created)
+(node:33644) [DEP_WEBPACK_DEV_SERVER_ON_BEFORE_SETUP_MIDDLEWARE] DeprecationWarning: 'onBeforeSetupMiddleware' option 
+is deprecated. Please use the 'setupMiddlewares' option.
+Starting the development server...
+
+Failed to compile.
+
+[eslint] 
+src\components\BarraDeTarjetas.jsx
+Syntax error: Unexpected token, expected "}" (144:6) (144:6)
+[1m[31mERROR[39m[22m in [1m./src/components/BarraDeTarjetas.jsx[39m[22m
+Module build failed (from ./node_modules/babel-loader/lib/index.js):
+SyntaxError: E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\src\components\BarraDeTarjetas.jsx: Unexpected token, expected "}" (144:6)
+
+[0m [90m 142 |[39m       [33m<[39m[33m/[39m[33mdiv[39m[33m>[39m
+ [90m 143 |[39m
+[31m[1m>[22m[39m[90m 144 |[39m       {[90m/* Aviso de deslizamiento: SIEMPRE pegado a las tarjetas, dentro de este[39m
+ [90m     |[39m       [31m[1m^[22m[39m
+ [90m 145 |[39m [90m          componente. Aunque App abra Música o Nosotros, el aviso no se mueve[39m
+ [90m 146 |[39m [90m          (el texto con neón lo estiliza .desliza-aviso en App.css). */[39m}
+ [90m 147 |[39m       [33m<[39m[33mp[39m className[33m=[39m[32m"desliza-aviso"[39m[33m>[39m[0m
+    at constructor (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:369:19)
+    at FlowParserMixin.raise (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:6620:19)
+    at FlowParserMixin.unexpected (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:6640:16)
+    at FlowParserMixin.expect (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:6920:12)
+    at FlowParserMixin.jsxParseExpressionContainer (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:4653:10)
+    at FlowParserMixin.jsxParseElementAt (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:4727:36)
+    at FlowParserMixin.jsxParseElement (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:4765:17)
+    at FlowParserMixin.parseExprAtom (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:4775:19)
+    at FlowParserMixin.parseExprSubscripts (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11102:23)
+    at FlowParserMixin.parseUpdate (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11087:21)
+    at FlowParserMixin.parseMaybeUnary (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11067:23)
+    at FlowParserMixin.parseMaybeUnaryOrPrivate (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10920:61)
+    at FlowParserMixin.parseExprOps (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10925:23)
+    at FlowParserMixin.parseMaybeConditional (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10902:23)
+    at FlowParserMixin.parseMaybeAssign (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10852:21)
+    at E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:3514:39
+    at FlowParserMixin.tryParse (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:6928:20)
+    at FlowParserMixin.parseMaybeAssign (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:3514:18)
+    at E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10821:39
+    at FlowParserMixin.allowInAnd (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12455:12)
+    at FlowParserMixin.parseMaybeAssignAllowIn (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10821:17)
+    at FlowParserMixin.parseMaybeAssignAllowInOrVoidPattern (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12522:17)
+    at FlowParserMixin.parseParenAndDistinguishExpression (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11701:28)
+    at FlowParserMixin.parseParenAndDistinguishExpression (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:3607:18)
+    at FlowParserMixin.parseExprAtom (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11357:23)
+    at FlowParserMixin.parseExprAtom (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:4780:20)
+    at FlowParserMixin.parseExprSubscripts (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11102:23)
+    at FlowParserMixin.parseUpdate (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11087:21)
+    at FlowParserMixin.parseMaybeUnary (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:11067:23)
+    at FlowParserMixin.parseMaybeUnaryOrPrivate (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10920:61)
+    at FlowParserMixin.parseExprOps (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10925:23)
+    at FlowParserMixin.parseMaybeConditional (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10902:23)
+    at FlowParserMixin.parseMaybeAssign (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10852:21)
+    at FlowParserMixin.parseMaybeAssign (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:3565:18)
+    at FlowParserMixin.parseExpressionBase (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10805:23)
+    at E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10801:39
+    at FlowParserMixin.allowInAnd (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12450:16)
+    at FlowParserMixin.parseExpression (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:10801:17)
+    at FlowParserMixin.parseReturnStatement (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:13171:28)
+    at FlowParserMixin.parseStatementContent (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12827:21)
+    at FlowParserMixin.parseStatementLike (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12796:17)
+    at FlowParserMixin.parseStatementLike (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:2934:24)
+    at FlowParserMixin.parseStatementListItem (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12776:17)
+    at FlowParserMixin.parseBlockOrModuleBlockBody (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:13345:61)
+    at FlowParserMixin.parseBlockBody (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:13338:10)
+    at FlowParserMixin.parseBlock (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:13326:10)
+    at FlowParserMixin.parseFunctionBody (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12129:24)
+    at FlowParserMixin.parseFunctionBody (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:2911:11)
+    at FlowParserMixin.parseFunctionBodyAndFinish (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:12115:10)
+    at FlowParserMixin.parseFunctionBodyAndFinish (E:\RESPALDO\ESCRITORIO\master\Diseño y Aplicaciones para Moviles\Los Tejas Punk\los-tejas\node_modules\@babel\parser\lib\index.js:2919:18)
+
+[1m[31mERROR[39m[22m in [1m[eslint] 
+src\components\BarraDeTarjetas.jsx
+  Line 144:6:  Parsing [1m[31merror[39m[22m[1m: [1m[31mUnexpected[39m[22m[1m token, expected "}" (144:6)
+
+[39m[22m
+
+webpack compiled with [1m[31m2 errors[39m[22m

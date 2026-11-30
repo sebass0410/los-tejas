@@ -1,0 +1,133 @@
+/* =======================================================
+   NOTIFICACIONES — campana 🔔 + panel desplegable
+   (components/Notificaciones.jsx)
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro, --amarillo,
+   --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Contenedor ancla del botón y del panel. */
+.notificaciones {
+  position: relative;
+  display: inline-flex;
+  z-index: 1200; /* por encima del hero, igual que el hamburguesa */
+}
+
+/* El botón reutiliza .icon-btn de App.css (mismo tamaño y hover). */
+
+/* ===== Badge rojo con la cantidad de avisos sin leer ===== */
+.notificaciones-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--fuente-cuerpo, sans-serif);
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--blanco, #fff);
+  background: var(--rojo, #e52521);
+  border: 2px solid var(--negro, #0a0a0a);
+  border-radius: 999px;
+  animation: noti-late 1.6s ease-in-out infinite;
+}
+
+@keyframes noti-late {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* ===== Panel desplegable: cartel punk bajo la campana ===== */
+.notificaciones-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0; /* vive a la derecha de la barra, se abre hacia la izquierda */
+  z-index: 1200;
+  min-width: 230px;
+  max-width: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  background: var(--negro-suave, #1b1b1b);
+  border: 3px solid var(--amarillo, #facc15);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  animation: noti-entrada 0.18s ease;
+}
+
+@keyframes noti-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notificaciones-titulo {
+  font-family: var(--fuente-titulo, inherit);
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--amarillo, #facc15);
+}
+
+.notificaciones-vacio {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.notificaciones-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.notificaciones-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+  font-size: 0.85rem;
+  color: var(--blanco, #f5f2ec);
+}
+
+/* ===== Puntos de color por tipo de aviso ===== */
+.noti-punto {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 0.32rem;
+  border-radius: 50%;
+}
+
+.noti-punto--foro {
+  background: var(--verde, #22c55e); /* respuesta en el foro */
+}
+
+.noti-punto--pago {
+  background: var(--amarillo, #facc15); /* pendiente por pagar */
+}
+
+.noti-punto--registro {
+  background: var(--rojo, #e52521); /* falta registrarse */
+}

@@ -1,0 +1,165 @@
+/* =======================================================
+   REGISTRO — panel de registro / inicio de sesión
+   (components/Registro.jsx)
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro, --amarillo,
+   --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Panel tipo cartel punk, mismo ancho que Música/Nosotros/Shows. */
+.registro-panel {
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto 2rem;
+  padding: 1.4rem 1.5rem 1.6rem;
+  background: var(--negro-suave, #141414);
+  border: 3px solid var(--verde, #22c55e);
+  border-radius: 14px;
+  box-shadow: 8px 12px 26px rgba(0, 0, 0, 0.65);
+  box-sizing: border-box;
+  animation: registro-entrada 0.25s ease;
+}
+
+@keyframes registro-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Cabecera: título + botón volver */
+.registro-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.registro-titulo {
+  margin: 0 0 0.2rem;
+  font-family: var(--fuente-titulo, inherit);
+  font-size: 1.9rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--amarillo, #facc15);
+  text-shadow: 3px 3px 0 var(--rojo-oscuro, #8c120f);
+}
+
+.registro-cerrar {
+  font-family: var(--fuente-titulo, inherit);
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blanco, #f5f2ec);
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.registro-cerrar:hover,
+.registro-cerrar:focus-visible {
+  border-color: var(--rojo, #e52521);
+  color: var(--rojo, #e52521);
+  outline: none;
+}
+
+.registro-sub {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* ===== Formulario ===== */
+.registro-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.registro-input {
+  font-family: var(--fuente-cuerpo, inherit);
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  color: var(--blanco, #f5f2ec);
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.registro-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.registro-input:focus,
+.registro-input:focus-visible {
+  border-color: var(--verde, #22c55e);
+  background: rgba(34, 197, 94, 0.07);
+}
+
+.registro-enviar {
+  margin-top: 0.3rem;
+  font-family: var(--fuente-titulo, inherit);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--negro, #0a0a0a);
+  background: var(--verde, #22c55e);
+  border: 2px solid var(--verde-oscuro, #128a3c);
+  border-radius: 9px;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.registro-enviar:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+
+/* ===== Mensaje de error / éxito ===== */
+.registro-mensaje {
+  margin: 0.8rem 0 0;
+  font-size: 0.9rem;
+  color: var(--rojo, #e52521);
+  border: 1px dashed rgba(229, 37, 33, 0.5);
+  border-radius: 7px;
+  padding: 0.5rem 0.7rem;
+}
+
+.registro-mensaje--ok {
+  color: var(--verde, #22c55e);
+  border-color: rgba(34, 197, 94, 0.5);
+}
+
+/* ===== Cambio de modo (registro <-> login) ===== */
+.registro-cambio {
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+
+.registro-link {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--amarillo, #facc15);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.registro-link:hover {
+  color: var(--rojo, #e52521);
+}

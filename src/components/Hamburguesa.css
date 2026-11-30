@@ -1,0 +1,104 @@
+/* =======================================================
+   HAMBURGUESA — botón ☰ + menú desplegable
+   (components/Hamburguesa.jsx)
+   Usa las variables de marca de :root en App.css:
+   --negro, --negro-suave, --verde, --verde-oscuro, --amarillo,
+   --rojo, --rojo-oscuro, --fuente-titulo.
+   ======================================================= */
+
+/* Contenedor ancla del botón y del menú (position relative).
+   La barra superior (que contiene este componente) recibe su
+   z-index alto en App.css; aquí solo mantenemos el ancla. */
+.hamburguesa {
+  position: relative;
+  display: inline-flex;
+  z-index: 1200; /* garantiza que el menú quede por encima del hero */
+}
+
+/* El botón reutiliza .icon-btn de App.css (mismo tamaño y hover). */
+
+/* ===== Menú desplegable: cartel punk clavado en la esquina ===== */
+.hamburguesa-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 1200;
+  /* por encima de la barra y de los paneles */
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.55rem;
+  background: var(--negro-suave, #1b1b1b);
+  border: 3px solid var(--verde, #5cb85c);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  animation: hamburguesa-entrada 0.18s ease;
+}
+
+@keyframes hamburguesa-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Opciones ===== */
+.hamburguesa-opcion {
+  font-family: var(--fuente-titulo, inherit);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--amarillo, #ffd23f);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, transform 0.12s ease;
+}
+
+.hamburguesa-opcion:hover,
+.hamburguesa-opcion:focus-visible {
+  background: rgba(92, 184, 92, 0.14);
+  border-color: var(--verde, #5cb85c);
+  transform: translateX(3px);
+  outline: none;
+}
+
+/* La opción de sesión se pinta en rojo diablo. */
+.hamburguesa-opcion--sesion {
+  color: var(--rojo, #d32f2f);
+}
+
+.hamburguesa-opcion--sesion:hover,
+.hamburguesa-opcion--sesion:focus-visible {
+  background: rgba(211, 47, 47, 0.16);
+  border-color: var(--rojo, #d32f2f);
+}
+
+/* Separador fino entre navegación y sesión. */
+.hamburguesa-separador {
+  height: 2px;
+  margin: 0.35rem 0.3rem;
+  background: repeating-linear-gradient(to right,
+      var(--verde, #5cb85c) 0 8px,
+      transparent 8px 14px);
+  opacity: 0.5;
+}
+
+/* Pie del menú: aviso del estado de sesión. */
+.hamburguesa-pie {
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.45);
+  text-align: center;
+  padding-top: 0.3rem;
+}

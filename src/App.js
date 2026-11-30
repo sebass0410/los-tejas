@@ -1,23 +1,283 @@
-import logo from './logo.svg';
 import './App.css';
+import { useState } from 'react';
+import BarraDeTarjetas from './components/BarraDeTarjetas';
+import CarruselPortadas from './components/CarruselPortadas';
+import Videos from './components/Videos';
+import CarruselLogos from './components/CarruselLogos';
+import Rds from './components/Rds';
+import Musica from './components/Musica';
+import Nosotros from './components/Nosotros';
+import Shows from './components/Shows';
+import Foro from './components/Foro';
+import Tienda from './components/Tienda';
+import Contactos from './components/Contactos';
+import Hamburguesa from './components/Hamburguesa';
+import Notificaciones from './components/Notificaciones';
+import Registro from './components/Registro';
+import { CLAVE_SESION } from './components/Hamburguesa';
+import BotonCanal from './components/BotonCanal';
+import Advertencia, { CLAVE_MEMORIA } from './components/Advertencia';
+import { MiniPlayer } from './components/Musica';
+
+/* Fondo servido desde la carpeta public/.
+   PUBLIC_URL respeta el "homepage" de package.json, así que funciona igual
+   en desarrollo y en producción. Si cambias public/fondo.png, basta con
+   recargar: ya no hay que tocar el código. */
+const fondoPagina = `${process.env.PUBLIC_URL}/fondo.png`;
 
 function App() {
+  /* Carrito de compras: array de items {id, nombre, precio, cantidad, tale}.
+     Lo llena el panel Tienda y lo muestra el badge del botón de la barra. */
+  const [carrito, setCarrito] = useState([]);
+
+  /* Agrega un producto al carrito. Si ya estaba (mismo id + talle), suma cantidad. */
+  const agregarAlCarrito = (producto) => {
+    setCarrito((prev) => {
+      const existente = prev.find(
+        (item) => item.id === producto.id && item.talle === producto.talle
+      );
+      if (existente) {
+        return prev.map((item) =>
+          item === existente ? { ...item, cantidad: item.cantidad + 1 } : item
+        );
+      }
+      return [...prev, { ...producto, cantidad: 1 }];
+    });
+  };
+  /* Sección abierta: '' = home normal. Al pulsar la tarjeta "Música"
+     se pone 'musica' y el panel del tracklist aparece en el hero.
+     El botón "✕ Volver" del panel la vuelve a poner en ''. */
+  const [seccionAbierta, setSeccionAbierta] = useState('');
+
+  /* ===== NOTIFICACIONES de la campana 🔔 =====
+     Cada aviso: { id, tipo, texto, leido }.
+     Se derivan del estado general:
+     - tipo 'registro': hay artículos en el carrito pero no hay sesión.
+     - tipo 'pago': hay artículos pendientes por pagar.
+     - tipo 'foro': llegó una respuesta de otro usuario en el foro. */
+  const [avisos, setAvisos] = useState([]);
+
+  /* Marca todos los avisos como leídos (al abrir el panel de la campana). */
+  const verNotificaciones = () => {
+    setAvisos((prev) => prev.map((a) => ({ ...a, leido: true })));
+  };
+
+  /* Suma un aviso de respuesta del foro (lo llama el panel Foro). */
+  const nuevaRespuestaForo = (texto) => {
+    setAvisos((prev) => [
+      { id: `foro-${Date.now()}`, tipo: 'foro', texto, leido: false },
+      ...prev,
+    ]);
+  };
+
+  /* ===== SESIÓN (registro/login) =====
+     Se guarda en localStorage (misma clave que el hamburguesa).
+     El estado local fuerza el re-render al iniciar/cerrar sesión
+     para que la campana y el menú actualicen sus avisos al instante. */
+  const [sesion, setSesion] = useState(() => {
+    try {
+      return localStorage.getItem(CLAVE_SESION) === 'si';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  const marcarSesionActiva = () => setSesion(true);
+
+  /* Advertencia +18: pantalla de prevención (drogas, violencia, exceso)
+     que se muestra ANTES de la página. Solo se pregunta la primera vez:
+     si el visitante ya aceptó, localStorage lo recuerda y entra directo.
+     Mientras no haya aceptado, advertenciaVisible queda en true y la
+     pantalla tapa todo el sitio. */
+  const [advertenciaVisible, setAdvertenciaVisible] = useState(() => {
+    try {
+      return localStorage.getItem(CLAVE_MEMORIA) !== 'si';
+    } catch (e) {
+      return true; /* Si localStorage está bloqueado, se pregunta igual. */
+    }
+  });
+
+  /* Avisos automáticos derivados del carrito y de la sesión:
+     - sin registro: hay merch en el carrito pero no iniciaste sesión.
+     - pendiente por pagar: hay artículos esperando el pago.
+     (La sesión se lee del mismo localStorage que usa el hamburguesa.) */
+  const haySesion = sesion;
+  const hayCarritoPendiente = carrito.length > 0;
+
+  const avisosAutomaticos = [];
+  if (hayCarritoPendiente) {
+    avisosAutomaticos.push({
+      id: 'pago-pendiente',
+      tipo: 'pago',
+      texto: `Tenés ${carrito.length} ${
+        carrito.length === 1 ? 'artículo' : 'artículos'
+      } pendiente${carrito.length === 1 ? '' : 's'} por pagar en la tienda.`,
+      leido: false,
+    });
+    if (!haySesion) {
+      avisosAutomaticos.push({
+        id: 'sin-registro',
+        tipo: 'registro',
+        texto:
+          'No te registraste en la plataforma: registrate para poder pagar tu compra.',
+        leido: false,
+      });
+    }
+  }
+
+  /* Todos los avisos: automáticos (carrito/sesión) + los del foro. */
+  const todosLosAvisos = [...avisosAutomaticos, ...avisos];
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
+    <div
+      className="App"
+      style={{ backgroundImage: `url(${fondoPagina})` }}
+    >
+      {/* Pantalla de prevención +18: se muestra primero y tapa toda la
+          página hasta que el visitante confirma que es mayor de edad. */}
+      {advertenciaVisible && (
+        <Advertencia alEntrar={() => setAdvertenciaVisible(false)} />
+      )}
+
+      {/* Barra superior: menú hamburguesa + logo + carrito.
+          El logo rotativo (components/CarruselLogos.jsx) vive ahora AQUÍ,
+          en medio de los dos botones, en lugar de en el banner. */}
+      <header className="top-bar">
+        {/* Menú hamburguesa: ☰ + desplegable (Inicio, Retos, sesión).
+            Iniciar/Registrarse abren el panel de Registro. */}
+        <Hamburguesa
+          onInicio={() => setSeccionAbierta('')}
+          onRetos={() => setSeccionAbierta('retos')}
+          onIniciarSesion={() => setSeccionAbierta('registro')}
+          onRegistrarse={() => setSeccionAbierta('registro')}
+        />
+        <CarruselLogos />
+        {/* Campana de notificaciones: respuestas del foro, pagos
+            pendientes y aviso de registro. Reemplaza al carrito 🛒
+            (el carrito ahora vive dentro del panel de la Tienda). */}
+        <Notificaciones
+          avisos={todosLosAvisos}
+          onVer={verNotificaciones}
+          onAbrir={() => {
+            /* Si el aviso dominante es de compra, la campana lleva a la tienda. */
+            if (hayCarritoPendiente) setSeccionAbierta('tienda');
+          }}
+        />
       </header>
+
+      {/* Contenido principal: portadas de la banda + accesos rápidos. */}
+      <main className="main-content">
+        <section id="inicio" className="hero">
+          {/* Portadas: se cambian deslizando, con las flechas ‹ › o los puntos. */}
+          <CarruselPortadas />
+
+          {/* Accesos rápidos: carrusel deslizable de tarjetas.
+              onSelect hace que las tarjetas sin url se vuelvan botones. */}
+          <BarraDeTarjetas
+            activa={seccionAbierta}
+            onSelect={(id) => {
+              if (id === 'musica') {
+                setSeccionAbierta('musica');
+              }
+              if (id === 'nosotros') {
+                setSeccionAbierta('nosotros');
+              }
+              if (id === 'shows') {
+                setSeccionAbierta('shows');
+              }
+              if (id === 'tienda') {
+                setSeccionAbierta('tienda');
+              }
+              if (id === 'foro') {
+                setSeccionAbierta('foro');
+              }
+              if (id === 'contacto') {
+                setSeccionAbierta('contacto');
+              }
+            }}
+          />
+
+          {/* Panel de Música: se muestra SIEMPRE debajo de las tarjetas,
+              solo se monta cuando la sección está abierta. */}
+          {seccionAbierta === 'musica' && (
+            <Musica onClose={() => setSeccionAbierta('')} />
+          )}
+
+          {/* Panel de Nosotros: debajo de las tarjetas, igual que Música,
+              solo se monta cuando la sección está abierta. */}
+          {seccionAbierta === 'nosotros' && (
+            <Nosotros onClose={() => setSeccionAbierta('')} />
+          )}
+
+          {/* Panel de Shows: línea de tiempo interactiva, debajo de las
+              tarjetas, igual que Música y Nosotros. */}
+          {seccionAbierta === 'shows' && (
+            <Shows onClose={() => setSeccionAbierta('')} />
+          )}
+
+          {/* Panel de Foro: tablón de anuncios. onNuevaRespuesta avisa
+              a la campana cuando otro usuario respondió a un tema. */}
+          {seccionAbierta === 'foro' && (
+            <Foro
+              onClose={() => setSeccionAbierta('')}
+              onNuevaRespuesta={nuevaRespuestaForo}
+            />
+          )}
+
+          {/* Panel de Tienda: merch en tarjetas + carrito compartido con
+              el botón de la barra superior. */}
+          {seccionAbierta === 'tienda' && (
+            <Tienda
+              onClose={() => setSeccionAbierta('')}
+              carrito={carrito}
+              agregarAlCarrito={agregarAlCarrito}
+            />
+          )}
+
+          {/* Panel de Contactos: correo, WhatsApp, canal y redes. */}
+          {seccionAbierta === 'contacto' && (
+            <Contactos onClose={() => setSeccionAbierta('')} />
+          )}
+
+          {/* Panel de Registro/Login: crear cuenta o entrar para comprar. */}
+          {seccionAbierta === 'registro' && (
+            <Registro
+              onClose={() => setSeccionAbierta('')}
+              alIniciarSesion={marcarSesionActiva}
+            />
+          )}
+
+          {/* Panel de Retos: por ahora reutiliza el Foro (tablón de
+              anuncios) como lugar de los retos de la banda. Cuando el
+              panel propio exista, se cambia este bloque. */}
+          {seccionAbierta === 'retos' && (
+            <Foro
+              onClose={() => setSeccionAbierta('')}
+              onNuevaRespuesta={nuevaRespuestaForo}
+            />
+          )}
+          {/* El aviso "Desliza para ver más" vive DENTRO de BarraDeTarjetas,
+              así siempre queda pegado a las tarjetas aunque se abra un panel. */}
+
+          {/* Video de la banda (embebido desde YouTube). */}
+          <Videos />
+        </section>
+      </main>
+
+      <footer className="footer">
+        {/* Redes sociales: solo iconos (components/Rds.jsx). */}
+        <Rds />
+
+        <p>&copy; {new Date().getFullYear()} Los Tejas Punk. Todos los derechos reservados.</p>
+      </footer>
+
+      {/* Mini-reproductor persistente: vive FUERA del panel de Música
+          para que la canción siga sonando al cerrar el panel y navegar. */}
+      <MiniPlayer />
+
+      {/* Botón flotante del canal de WhatsApp: siempre visible en la
+          esquina inferior izquierda, fuera de todos los paneles. */}
+      <BotonCanal />
     </div>
   );
 }
