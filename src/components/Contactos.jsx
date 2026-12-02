@@ -19,7 +19,6 @@ import './Contactos.css';
 const CORREO = 'lostejaspunk@gmail.com';
 const WHATSAPP_1 = '573136335587'; // 313 633 5587
 const WHATSAPP_2 = '573146650557'; // 314 665 0557
-const CANAL_WHATSAPP = 'https://whatsapp.com/channel/0029Vb9CJ2QHVvTVgPnhNC1J';
 
 /* Enlaces de redes (✏️ reemplaza los xxx por las URLs reales). */
 const REDES = [

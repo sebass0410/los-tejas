@@ -266,7 +266,7 @@ function Nosotros({ onClose }) {
       <div className="nosotros-epk-contenedor">
         <a
           className="nosotros-epk"
-          href="https://drive.google.com/file/d/1Xp2wbu0oj2lbuBDBqFi-LXz6YZw5wAEb/view?usp=drive_link"
+          href={EPK_URL}
           target="_blank"
           rel="noreferrer noopener"
         >

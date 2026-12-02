@@ -14,6 +14,7 @@ import Contactos from './components/Contactos';
 import Hamburguesa from './components/Hamburguesa';
 import Notificaciones from './components/Notificaciones';
 import Registro from './components/Registro';
+import Retos from './components/Retos';
 import { CLAVE_SESION } from './components/Hamburguesa';
 import BotonCanal from './components/BotonCanal';
 import Advertencia, { CLAVE_MEMORIA } from './components/Advertencia';
@@ -147,7 +148,8 @@ function App() {
             Iniciar/Registrarse abren el panel de Registro. */}
         <Hamburguesa
           onInicio={() => setSeccionAbierta('')}
-          onRetos={() => setSeccionAbierta('retos')}
+          onReto1={() => setSeccionAbierta('reto-cancion')}
+          onReto2={() => setSeccionAbierta('reto-web')}
           onIniciarSesion={() => setSeccionAbierta('registro')}
           onRegistrarse={() => setSeccionAbierta('registro')}
         />
@@ -247,14 +249,15 @@ function App() {
             />
           )}
 
-          {/* Panel de Retos: por ahora reutiliza el Foro (tablón de
-              anuncios) como lugar de los retos de la banda. Cuando el
-              panel propio exista, se cambia este bloque. */}
-          {seccionAbierta === 'retos' && (
-            <Foro
-              onClose={() => setSeccionAbierta('')}
-              onNuevaRespuesta={nuevaRespuestaForo}
-            />
+          {/* Panel del Reto 1: compartir una canción → TEJAS-CANCION10.
+              Va aparte del Foro: los retos no tienen relación con él. */}
+          {seccionAbierta === 'reto-cancion' && (
+            <Retos reto="cancion" onClose={() => setSeccionAbierta('')} />
+          )}
+
+          {/* Panel del Reto 2: compartir la web → TEJAS-WEB10. */}
+          {seccionAbierta === 'reto-web' && (
+            <Retos reto="web" onClose={() => setSeccionAbierta('')} />
           )}
           {/* El aviso "Desliza para ver más" vive DENTRO de BarraDeTarjetas,
               así siempre queda pegado a las tarjetas aunque se abra un panel. */}

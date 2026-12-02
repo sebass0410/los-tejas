@@ -229,8 +229,6 @@ function Shows({ onClose }) {
     setAnioSel(anio);
   };
 
-  const grupos = agruparPorAnio(SHOWS);
-
   return (
     <section
       id="shows"

@@ -86,12 +86,15 @@
    ======================================================= */
 .nosotros-tabs {
   display: flex;
+  flex-wrap: wrap; /* en móvil, si no caben bajan a una segunda fila */
   gap: 0.6rem;
   margin: 0 0 1rem;
 }
 
 .nosotros-tab {
   flex: 1 1 0;
+  min-width: 96px; /* evita que el texto se salga del botón */
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -513,11 +516,20 @@
     font-size: 1.3rem;
   }
 
-  /* En móvil las pestañas apilan el icono arriba del texto */
+  /* En móvil las pestañas apilan el icono arriba del texto y bajan
+     a filas de 2 si no caben las 4 en línea (fuera del panel verde). */
+  .nosotros-tabs {
+    gap: 0.45rem;
+  }
+
   .nosotros-tab {
+    flex: 1 1 calc(50% - 0.45rem); /* 2 por fila en pantallas chicas */
+    min-width: 0;
     flex-direction: column;
     gap: 0.25rem;
-    font-size: 0.7rem;
+    font-size: 0.65rem;
+    padding: 0.5rem 0.3rem;
+    letter-spacing: 0.5px;
   }
 
   /* En móvil las fichas horizontales se compactan: foto más chica */
