@@ -18,7 +18,24 @@ const {
   ErrorHttp,
   requerirFlujoPermitido,
 } = require('./_lib/env');
+const crypto = require('crypto');
 const { enviar, preflight, metodoNoPermitido, responderError } = require('./_lib/respuesta');
+
+/* Clave de idempotencia ESTABLE por orden: si el usuario reintenta el
+   checkout de la misma orden, se reutiliza el mismo UUID y Mercado Pago
+   no crea órdenes duplicadas. Se deriva del código (determinista). */
+function idempotencyDeOrden(codigo) {
+  const h = crypto.createHash('sha256').update(`orden:${codigo}`).digest('hex');
+  /* Formato UUID v4-like a partir del hash. */
+  const s = h.slice(0, 32);
+  return [
+    s.slice(0, 8),
+    s.slice(8, 12),
+    `4${s.slice(13, 16)}`,
+    `a${s.slice(17, 20)}`,
+    s.slice(20, 32),
+  ].join('-');
+}
 
 module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return preflight(res);
@@ -65,7 +82,7 @@ module.exports = async function handler(req, res) {
       urlBase: urlBase(req),
     });
 
-    const ordenMP = await crearOrdenMP(payload);
+    const ordenMP = await crearOrdenMP(payload, idempotencyDeOrden(orden.codigo));
     /* Se reutiliza la columna preference_id para guardar el id de la
        orden de Mercado Pago (mismo papel: enlazar nuestra orden con MP). */
     await guardarPreferencia(orden.id, ordenMP.id);

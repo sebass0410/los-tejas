@@ -67,63 +67,156 @@ async function leerRespuesta(res, contexto) {
   return datos;
 }
 
-/* ------------------------------------------------------------
-   Construye el cuerpo de la orden de MP a partir de la orden ya
-   validada en el servidor. Los precios salen de nuestro catálogo,
-   nunca del navegador.
-   ------------------------------------------------------------ */
+/* ============================================================
+   PAYLOAD DE LA ORDEN (Checkout Pro · Orders API)
+   ------------------------------------------------------------
+   Reglas que impone el esquema de POST /v1/orders y que Mercado
+   Pago devuelve como `unsupported_properties` / `property_type`
+   cuando se violan:
+
+   - `unit_price` y `total_amount` son STRINGS decimales, no números.
+     En COP se envían con 2 decimales: "15000.00".
+   - `payer` admite SOLO `email` (no `name`).
+   - `config.online` NO admite `back_urls` ni `notification_url`.
+     Las URLs de retorno se mandan con `callback_url` (nivel superior)
+     y las notificaciones se configuran en el PANEL de Mercado Pago.
+   - `processing_mode` debe ser "manual" para Checkout Pro.
+   ============================================================ */
+
+/* COP siempre con 2 decimales para respetar el formato decimal de MP. */
+function aMonto(valor) {
+  const n = Number(valor);
+  if (!Number.isFinite(n) || n < 0) {
+    throw new ErrorHttp(400, `Monto inválido para Mercado Pago: ${valor}`);
+  }
+  return n.toFixed(2);
+}
+
 function construirOrdenMP({ orden, lineas, urlBase }) {
   const items = lineas.map((l) => ({
-    /* Campos que la doc exige por ítem: title, quantity y unit_price.
-       `external_code` es opcional y nos sirve para cruzar con inventario.
-       No se envía `currency_id` (no forma parte del cuerpo documentado;
-       la moneda se toma de la cuenta de Mercado Pago). */
+    /* `external_code` permite cruzar el ítem con nuestro inventario. */
     external_code: l.variante_id,
     title: l.talle ? `${l.nombre} (Talle ${l.talle})` : l.nombre,
     description: `Los Tejas Punk · ${l.producto_id}`,
     category_id: 'clothing',
     quantity: l.cantidad,
-    unit_price: l.precio_unitario,
+    /* STRING decimal obligatorio (no number). */
+    unit_price: aMonto(l.precio_unitario),
   }));
 
+  /* total_amount = suma exacta de unit_price × quantity. Se calcula
+     sobre el valor numérico y se re-formatea como string decimal. */
+  const suma = lineas.reduce(
+    (acc, l) => acc + Number(l.precio_unitario) * Number(l.cantidad),
+    0
+  );
+  if (Math.round(suma) !== Math.round(Number(orden.total))) {
+    throw new ErrorHttp(
+      500,
+      'El total de la orden no coincide con la suma de sus ítems.',
+      { suma, total: orden.total }
+    );
+  }
+
   return {
-    /* `online`: único tipo válido para Checkout Pro. */
     type: 'online',
-    /* `manual`: ÚNICO valor válido para Checkout Pro.
-       (Con `automatic` Mercado Pago responde 400 invalid_processing_mode.) */
+    /* Único valor válido para Checkout Pro. */
     processing_mode: 'manual',
     external_reference: orden.codigo,
-    /* El total debe ser la suma de unit_price × quantity (COP, entero). */
-    total_amount: String(orden.total),
+    total_amount: aMonto(suma),
     items,
     payer: {
-      /* `payer.email` es OBLIGATORIO si se envía el objeto `payer`. */
+      /* `payer` SOLO admite `email` en este esquema. */
       email: orden.comprador?.correo,
-      name: orden.comprador?.nombre || undefined,
     },
-    config: {
-      online: {
-        /* A dónde vuelve el comprador tras pagar. */
-        back_urls: {
-          success: `${urlBase}/?pago=exito&orden=${orden.codigo}`,
-          pending: `${urlBase}/?pago=pendiente&orden=${orden.codigo}`,
-          failure: `${urlBase}/?pago=error&orden=${orden.codigo}`,
-        },
-        /* Notificaciones de esta orden (además de la config global). */
-        notification_url: `${urlBase}/api/webhook`,
-        /* `auto_return` solo aplica cuando hay back_urls públicas. */
-        auto_return: 'approved',
-      },
-    },
+    /* URL de retorno INDIVIDUAL admitida por Orders. Mercado Pago
+       añade el resultado de la operación en la query string. Las
+       notificaciones (webhook) se configuran en el panel de MP. */
+    callback_url: `${urlBase}/?pago=retorno&orden=${orden.codigo}`,
   };
 }
 
-/* Crea la orden en MP y devuelve { id, status, checkout_url, sandbox_url }. */
-async function crearOrdenMP(payload) {
+/* ============================================================
+   VALIDACIÓN DEL PAYLOAD ANTES DE LLAMAR A MERCADO PAGO
+   ------------------------------------------------------------
+   Atrapa en local errores que MP devolvería como 400
+   `unsupported_properties` / `property_type`, sin gastar una
+   petición ni dejar órdenes a medias.
+   ============================================================ */
+const PROHIBIDOS_ORDEN = ['config', 'notification_url', 'back_urls'];
+const PROHIBIDOS_ITEM = ['currency_id'];
+const PROHIBIDOS_PAYER = ['name', 'first_name', 'last_name', 'phone', 'identification'];
+
+function validarPayloadOrden(payload) {
+  const errores = [];
+
+  if (payload?.type !== 'online') errores.push('type debe ser "online".');
+  if (payload?.processing_mode !== 'manual') {
+    errores.push('processing_mode debe ser "manual" para Checkout Pro.');
+  }
+  if (!payload?.external_reference) errores.push('external_reference es obligatorio.');
+
+  /* total_amount: string decimal. */
+  if (typeof payload?.total_amount !== 'string' || !/^\d+\.\d{2}$/.test(payload.total_amount)) {
+    errores.push('total_amount debe ser string decimal (ej. "15000.00").');
+  }
+
+  /* payer: solo email. */
+  if (!payload?.payer?.email) errores.push('payer.email es obligatorio.');
+  for (const campo of PROHIBIDOS_PAYER) {
+    if (payload?.payer && campo in payload.payer) {
+      errores.push(`payer.${campo} no está permitido.`);
+    }
+  }
+
+  /* Propiedades de nivel superior no admitidas. */
+  for (const campo of PROHIBIDOS_ORDEN) {
+    if (payload && campo in payload) errores.push(`${campo} no está permitido en la orden.`);
+  }
+
+  /* items. */
+  if (!Array.isArray(payload?.items) || payload.items.length === 0) {
+    errores.push('items debe ser un array no vacío.');
+  } else {
+    let suma = 0;
+    payload.items.forEach((it, i) => {
+      if (!it?.title) errores.push(`items[${i}].title es obligatorio.`);
+      if (!Number.isInteger(it?.quantity) || it.quantity < 1) {
+        errores.push(`items[${i}].quantity debe ser un entero >= 1.`);
+      }
+      if (typeof it?.unit_price !== 'string' || !/^\d+\.\d{2}$/.test(it.unit_price)) {
+        errores.push(`items[${i}].unit_price debe ser string decimal.`);
+      }
+      for (const campo of PROHIBIDOS_ITEM) {
+        if (it && campo in it) errores.push(`items[${i}].${campo} no está permitido.`);
+      }
+      suma += Number(it.unit_price) * Number(it.quantity);
+    });
+    if (typeof payload.total_amount === 'string') {
+      const total = Number(payload.total_amount);
+      if (Math.abs(total - suma) > 0.001) {
+        errores.push(
+          `total_amount (${total}) no coincide con la suma de ítems (${suma.toFixed(2)}).`
+        );
+      }
+    }
+  }
+
+  if (errores.length) {
+    throw new ErrorHttp(500, 'Payload inválido para Mercado Pago.', { errores });
+  }
+  return true;
+}
+
+/* Crea la orden en MP y devuelve { id, status, checkout_url, sandbox_url }.
+   `idempotencyKey` permite REUTILIZAR la clave en reintentos de la misma
+   operación (evita órdenes duplicadas). Si no se pasa, se genera una. */
+async function crearOrdenMP(payload, idempotencyKeyPrevia) {
+  /* Validación previa: no se llama a MP con un body inválido. */
+  validarPayloadOrden(payload);
+
   const token = requerirCredencialesPago();
-  /* X-Idempotency-Key obligatorio en POST /v1/orders. Un UUID por intento:
-     si el comprador reintenta con el mismo payload, MP no duplica la orden. */
-  const idempotencyKey = require('crypto').randomUUID();
+  const idempotencyKey = idempotencyKeyPrevia || require('crypto').randomUUID();
   let res;
   try {
     res = await fetch(
@@ -191,4 +284,7 @@ module.exports = {
   estaPagado,
   ESTADOS_PAGADOS,
   ESTADOS_ACREDITADOS: ESTADOS_PAGADOS,
+  /* Utilidades para pruebas y reutilización de idempotencia. */
+  validarPayloadOrden,
+  aMonto,
 };
