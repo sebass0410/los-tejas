@@ -75,21 +75,31 @@ async function leerRespuesta(res, contexto) {
    cuando se violan:
 
    - `unit_price` y `total_amount` son STRINGS decimales, no números.
-     En COP se envían con 2 decimales: "15000.00".
+     En COP se envían como ENTEROS sin decimales: "15000".
+     Mercado Pago rechaza el patrón decimal con `property_value` /
+     `does not match pattern` para pesos colombianos.
    - `payer` admite SOLO `email` (no `name`).
-   - `config.online` NO admite `back_urls` ni `notification_url`.
-     Las URLs de retorno se mandan con `callback_url` (nivel superior)
-     y las notificaciones se configuran en el PANEL de Mercado Pago.
+   - `config.online` admite `success_url`, `failure_url`, `pending_url`
+     y `auto_return` (NO `back_urls` ni `notification_url`).
+     Las notificaciones se configuran en el PANEL de Mercado Pago.
    - `processing_mode` debe ser "manual" para Checkout Pro.
+   IMPORTANTE: los montos que llegan DESDE Mercado Pago (webhook) sí
+   pueden traer decimales ("15000.00"); eso no cambia aquí.
    ============================================================ */
 
-/* COP siempre con 2 decimales para respetar el formato decimal de MP. */
+/* Convierte un precio en COP a STRING ENTERO (sin decimales).
+   COP no usa centavos en la práctica: 15000 -> "15000".
+   Si el valor trae decimales, se redondea al peso más cercano. */
 function aMonto(valor) {
   const n = Number(valor);
   if (!Number.isFinite(n) || n < 0) {
     throw new ErrorHttp(400, `Monto inválido para Mercado Pago: ${valor}`);
   }
-  return n.toFixed(2);
+  if (!Number.isInteger(n)) {
+    /* Se acepta el valor pero se normaliza: COP se cobra por pesos enteros. */
+    return String(Math.round(n));
+  }
+  return String(n);
 }
 
 function construirOrdenMP({ orden, lineas, urlBase }) {
@@ -100,21 +110,21 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
     description: `Los Tejas Punk · ${l.producto_id}`,
     category_id: 'clothing',
     quantity: l.cantidad,
-    /* STRING decimal obligatorio (no number). */
+    /* STRING ENTERO obligatorio en COP (no number, no decimales). */
     unit_price: aMonto(l.precio_unitario),
   }));
 
-  /* total_amount = suma exacta de unit_price × quantity. Se calcula
-     sobre el valor numérico y se re-formatea como string decimal. */
+  /* total_amount = suma exacta de unit_price × quantity, como entero. */
   const suma = lineas.reduce(
     (acc, l) => acc + Number(l.precio_unitario) * Number(l.cantidad),
     0
   );
-  if (Math.round(suma) !== Math.round(Number(orden.total))) {
+  const sumaEntera = Math.round(suma);
+  if (sumaEntera !== Math.round(Number(orden.total))) {
     throw new ErrorHttp(
       500,
       'El total de la orden no coincide con la suma de sus ítems.',
-      { suma, total: orden.total }
+      { suma: sumaEntera, total: orden.total }
     );
   }
 
@@ -123,7 +133,7 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
     /* Único valor válido para Checkout Pro. */
     processing_mode: 'manual',
     external_reference: orden.codigo,
-    total_amount: aMonto(suma),
+    total_amount: aMonto(sumaEntera),
     items,
     payer: {
       /* `payer` SOLO admite `email` en este esquema. */
@@ -168,9 +178,9 @@ function validarPayloadOrden(payload) {
   }
   if (!payload?.external_reference) errores.push('external_reference es obligatorio.');
 
-  /* total_amount: string decimal. */
-  if (typeof payload?.total_amount !== 'string' || !/^\d+\.\d{2}$/.test(payload.total_amount)) {
-    errores.push('total_amount debe ser string decimal (ej. "15000.00").');
+  /* total_amount: string ENTERO (COP no lleva decimales). */
+  if (typeof payload?.total_amount !== 'string' || !/^\d+$/.test(payload.total_amount)) {
+    errores.push('total_amount debe ser string entero sin decimales (ej. "15000").');
   }
 
   /* payer: solo email. */
@@ -210,8 +220,8 @@ function validarPayloadOrden(payload) {
       if (!Number.isInteger(it?.quantity) || it.quantity < 1) {
         errores.push(`items[${i}].quantity debe ser un entero >= 1.`);
       }
-      if (typeof it?.unit_price !== 'string' || !/^\d+\.\d{2}$/.test(it.unit_price)) {
-        errores.push(`items[${i}].unit_price debe ser string decimal.`);
+      if (typeof it?.unit_price !== 'string' || !/^\d+$/.test(it.unit_price)) {
+        errores.push(`items[${i}].unit_price debe ser string entero sin decimales.`);
       }
       for (const campo of PROHIBIDOS_ITEM) {
         if (it && campo in it) errores.push(`items[${i}].${campo} no está permitido.`);
