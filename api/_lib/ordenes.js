@@ -16,9 +16,10 @@
 
 const crypto = require('crypto');
 const { consulta, transaccion, liberarReservasVencidas } = require('./db');
-const { env } = require('./env');
+const { env, ErrorHttp } = require('./env');
 const { resolverVariante } = require('./catalogo');
 const { calcularOrden, reservarStock, consumirStock } = require('./inventario');
+const { ESTADOS_ACREDITADOS } = require('./mercadopago');
 
 /* Genera un código público de orden legible: TEJ-<timestamp base36>-<4 aleatorios>. */
 function nuevoCodigo() {
@@ -99,74 +100,151 @@ async function guardarPreferencia(ordenId, preferenceId) {
   );
 }
 
-/* Confirma el pago de una orden: idempotente.
-   - Si el payment_id ya fue procesado, no hace nada.
-   - Marca la orden 'pagada', consume stock y registra el pago.
-   Devuelve { yaProcesado: boolean, ordenId } . */
-async function confirmarPago({ paymentId, ordenCodigo, monto, estado, payload }) {
+/* ============================================================
+   CONFIRMAR PAGO — todo en UNA transacción, idempotente
+   ------------------------------------------------------------
+   Reglas:
+   1) El pago debe estar ACREDITADO (status 'processed'/'paid' Y
+      status_detail 'accredited'). Un 'pending' o 'rejected' nunca
+      marca la orden como pagada.
+   2) El MONTO pagado debe coincidir con `ordenes.total` (guardado en
+      Neon). Se recibe como argumento ya extraído del pago real
+      (total_paid_amount o sum(transactions.payments[].paid_amount));
+      nunca se usa `total_amount`.
+   3) La `external_reference` debe corresponder a la orden exacta.
+   4) Idempotencia: el mismo payment_id no procesa dos veces (registro
+      en `pagos`, PK) y la orden 'pagada' no vuelve a descontar stock.
+   5) TODO dentro de un único BEGIN/COMMIT: si algo falla no queda ni
+      orden pagada con stock sin descontar, ni stock descontado sin
+      orden pagada (atomicidad).
+   6) Pago que llega DESPUÉS de la expiración: el stock ya fue liberado,
+      así que no se puede consumir la reserva. La orden se marca
+      'pagada_acreditada_sin_stock' para revisión manual (reembolso o
+      entrega). Nunca se descuenta stock que no se reservó.
+   ============================================================ */
+async function confirmarPago({
+  paymentId,
+  ordenCodigo,
+  montoPagado,
+  acreditado,
+  statusDetail,
+  payload,
+}) {
   return transaccion(async (cliente) => {
     /* 1) Idempotencia: ¿ya vimos este pago? (bloqueo por payment_id). */
     const ya = await cliente.query(
-      `SELECT payment_id FROM pagos WHERE payment_id = $1 FOR UPDATE`,
+      `SELECT orden_id FROM pagos WHERE payment_id = $1 FOR UPDATE`,
       [paymentId]
     );
     if (ya.rows.length > 0) {
-      return { yaProcesado: true, ordenId: ya.rows[0].orden_id };
+      return { yaProcesado: true, ordenId: ya.rows[0].orden_id, motivo: 'pago ya registrado' };
     }
 
-    /* 2) Buscar y bloquear la orden. */
+    /* 2) Buscar y bloquear la orden por su código público. */
     const o = await cliente.query(
-      `SELECT id, estado, total FROM ordenes
+      `SELECT id, codigo, estado, total, expira_en
+         FROM ordenes
         WHERE codigo = $1
         FOR UPDATE`,
       [ordenCodigo]
     );
     if (o.rows.length === 0) {
-      throw new Error(`Orden no encontrada: ${ordenCodigo}`);
+      throw new ErrorHttp(404, `Orden no encontrada: ${ordenCodigo}`);
     }
     const orden = o.rows[0];
+    const totalOrden = Number(orden.total);
 
-    /* 3) Registrar el pago siempre (aunque la orden ya estuviera pagada). */
+    /* 3) Validar el estado real del pago. */
+    const acreditadoFinal =
+      acreditado !== undefined
+        ? Boolean(acreditado)
+        : ESTADOS_ACREDITADOS.has(String(payload?.status || '').toLowerCase()) &&
+          String(payload?.status_detail || '').toLowerCase() === 'accredited';
+
+    /* 4) Registrar el pago SIEMPRE (auditoría + idempotencia futura). */
+    const estadoRegistro = acreditadoFinal ? 'acreditado' : String(statusDetail || 'no_acreditado');
     await cliente.query(
       `INSERT INTO pagos (payment_id, orden_id, estado, monto, moneda, payload)
        VALUES ($1, $2, $3, $4, 'COP', $5::jsonb)`,
-      [paymentId, orden.id, estado, Math.round(monto || 0), JSON.stringify(payload || {})]
+      [
+        paymentId,
+        orden.id,
+        estadoRegistro,
+        Math.round(Number(montoPagado) || 0),
+        JSON.stringify(payload || {}),
+      ]
     );
 
-    /* 4) Si ya estaba pagada (doble orden), solo asociamos el pago. */
-    if (orden.estado === 'pagada') {
-      return { yaProcesado: true, ordenId: orden.id };
+    /* 5) Si NO está acreditado: solo se registra, sin tocar stock/orden. */
+    if (!acreditadoFinal) {
+      return {
+        confirmada: false,
+        ordenId: orden.id,
+        ordenCodigo,
+        estado: estadoRegistro,
+        motivo: 'pago no acreditado',
+      };
     }
 
-    /* 5) Validar el monto: lo cobrado debe coincidir con el total. */
-    if (Math.round(monto) !== Number(orden.total)) {
+    /* 6) Validar MONTO: debe coincidir con el total guardado en Neon.
+          Se tolera únicamente 0 pesos de diferencia (COP sin centavos). */
+    const monto = Math.round(Number(montoPagado));
+    if (!Number.isFinite(monto) || monto !== totalOrden) {
       await cliente.query(
         `UPDATE pagos SET estado = 'monto_discrepante' WHERE payment_id = $1`,
         [paymentId]
       );
-      throw new Error(`Monto del pago no coincide con la orden ${ordenCodigo}`);
+      return {
+        confirmada: false,
+        ordenId: orden.id,
+        ordenCodigo,
+        motivo: 'monto_discrepante',
+        monto_pagado: monto,
+        monto_orden: totalOrden,
+      };
     }
 
-    /* 6) Consumir stock de cada ítem (vacía la reserva). */
-    const { rows: items } = await cliente.query(
-      `SELECT variante_id, cantidad FROM orden_items WHERE orden_id = $1`,
-      [orden.id]
-    );
-    const lineas = items.map((i) => ({
-      variante_id: i.variante_id,
-      nombre: '',
-      talle: null,
-      cantidad: Number(i.cantidad),
-    }));
-    await consumirStock(cliente, lineas);
+    /* 7) Si la orden YA estaba pagada, no se descuenta otra vez. */
+    if (orden.estado === 'pagada') {
+      await cliente.query(
+        `UPDATE pagos SET estado = 'duplicado_orden_pagada' WHERE payment_id = $1`,
+        [paymentId]
+      );
+      return { confirmada: true, yaProcesado: true, ordenId: orden.id, ordenCodigo, motivo: 'orden ya pagada' };
+    }
 
-    /* 7) Marcar la orden como pagada. */
+    /* 8) ¿La orden expiró? El stock se liberó: no se puede consumir. */
+    const expirada = new Date(orden.expira_en).getTime() < Date.now();
+    const estadoFinal = expirada ? 'pagada_acreditada_sin_stock' : 'pagada';
+
+    if (!expirada) {
+      /* 9) Consumir la reserva de stock (misma transacción). */
+      const { rows: items } = await cliente.query(
+        `SELECT variante_id, cantidad FROM orden_items WHERE orden_id = $1`,
+        [orden.id]
+      );
+      const lineas = items.map((i) => ({
+        variante_id: i.variante_id,
+        nombre: '',
+        talle: null,
+        cantidad: Number(i.cantidad),
+      }));
+      await consumirStock(cliente, lineas);
+    }
+
+    /* 10) Marcar la orden en el MISMO COMMIT (atómico). */
     await cliente.query(
-      `UPDATE ordenes SET estado = 'pagada', payment_id = $2 WHERE id = $1`,
-      [orden.id, paymentId]
+      `UPDATE ordenes SET estado = $2, payment_id = $3 WHERE id = $1`,
+      [orden.id, estadoFinal, paymentId]
     );
 
-    return { yaProcesado: false, ordenId: orden.id, ordenCodigo };
+    return {
+      confirmada: true,
+      ordenId: orden.id,
+      ordenCodigo,
+      estado: estadoFinal,
+      stock_consumido: !expirada,
+    };
   });
 }
 
@@ -176,4 +254,5 @@ module.exports = {
   guardarPreferencia,
   confirmarPago,
   nuevoCodigo,
+  ESTADOS_ACREDITADOS,
 };

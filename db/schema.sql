@@ -48,7 +48,10 @@ CREATE TABLE IF NOT EXISTS ordenes (
   -- Código público que ve el cliente e idempotency key de la preferencia.
   codigo        TEXT NOT NULL UNIQUE,
   estado        TEXT NOT NULL DEFAULT 'pendiente'
-                CHECK (estado IN ('pendiente', 'pagada', 'expirada', 'cancelada')),
+                CHECK (estado IN (
+                  'pendiente', 'pagada', 'expirada', 'cancelada',
+                  'pagada_acreditada_sin_stock'
+                )),
   total         INTEGER NOT NULL CHECK (total >= 0),
   moneda        TEXT NOT NULL DEFAULT 'COP',
   comprador     JSONB NOT NULL DEFAULT '{}'::jsonb, -- nombre, correo, teléfono, dirección

@@ -28,7 +28,8 @@ const { env, requerirCredencialesPago, ErrorHttp } = require('./env');
 
 const API = 'https://api.mercadopago.com';
 
-/* Estados de orden de MP que cuentan como PAGO EXITOSO. */
+/* Estados de orden/pago de MP que cuentan como PAGO ACREDITADO.
+   (Nombrado también ESTADOS_ACREDITADOS para claridad del webhook.) */
 const ESTADOS_PAGADOS = new Set(['processed', 'paid', 'approved']);
 
 function ventaRequestInit(token, method, body) {
@@ -179,4 +180,5 @@ module.exports = {
   consultarPago: consultarPagoMP, // compatibilidad con el nombre anterior
   estaPagado,
   ESTADOS_PAGADOS,
+  ESTADOS_ACREDITADOS: ESTADOS_PAGADOS,
 };

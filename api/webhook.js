@@ -28,7 +28,7 @@ const { consulta } = require('./_lib/db');
 const {
   consultarOrdenMP,
   consultarPagoMP,
-  estaPagado,
+  ESTADOS_ACREDITADOS,
 } = require('./_lib/mercadopago');
 const { confirmarPago } = require('./_lib/ordenes');
 const { enviar, metodoNoPermitido, responderError } = require('./_lib/respuesta');
@@ -78,54 +78,99 @@ async function marcarProcesado({ requestId, detalle }) {
   }
 }
 
+/* ============================================================
+   ESTADO REAL DEL PAGO (Orders API)
+   ------------------------------------------------------------
+   En Orders, el pago vive en `transactions.payments[]`. El ejemplo
+   oficial muestra que `total_amount` es OTRAS COSAS (monto solicitado)
+   y puede diferir del pagado:
+       "total_amount": "50.00", "total_paid_amount": "200.00"
+   Por eso:
+     - NUNCA se usa total_amount como prueba de pago;
+     - el monto pagado se toma de cada pago acreditado:
+         transactions.payments[i].paid_amount ?? .amount
+     - se suman solo los pagos realmente acreditados.
+   ============================================================ */
+const STATUS_DETAIL_ACREDITADO = 'accredited';
+
+function detallePago(p) {
+  return String(p?.status_detail || '').toLowerCase();
+}
+
+function pagoAcreditado(p) {
+  const estado = String(p?.status || '').toLowerCase();
+  return ESTADOS_ACREDITADOS.has(estado) && detallePago(p) === STATUS_DETAIL_ACREDITADO;
+}
+
+/* Monto único de un pago: prioriza paid_amount (realmente cobrado). */
+function montoDePago(p) {
+  const v = p?.paid_amount ?? p?.amount ?? 0;
+  return Number(v) || 0;
+}
+
+/* Analiza el estado de la orden de MP y devuelve los datos del pago
+   acreditado (si lo hay), SIN considerar total_amount. */
+function analizarOrdenMP(ordenMP) {
+  const pagos = Array.isArray(ordenMP?.transactions?.payments)
+    ? ordenMP.transactions.payments
+    : [];
+  const acreditados = pagos.filter(pagoAcreditado);
+
+  /* Si no hay pagos acreditados dentro de la orden, se intenta
+     `total_paid_amount` SOLO como monto, nunca como prueba de acreditación. */
+  const montoPagado = acreditados.length
+    ? acreditados.reduce((acc, p) => acc + montoDePago(p), 0)
+    : 0;
+
+  const pagoRef = acreditados[0] || pagos[0] || null;
+
+  return {
+    acreditado: acreditados.length > 0,
+    montoPagado,
+    paymentId: pagoRef?.id ? String(pagoRef.id) : null,
+    statusDetail: pagoRef ? detallePago(pagoRef) : String(ordenMP?.status || ''),
+    statusOrden: String(ordenMP?.status || '').toLowerCase(),
+    externalReference: ordenMP?.external_reference,
+  };
+}
+
 /* Confirma una orden de MP consultada en la API. */
 async function procesarOrdenMP(ordenMP) {
-  const estado = String(ordenMP.status || '').toLowerCase();
-  const codigo = ordenMP.external_reference;
+  const codigo = ordenMP?.external_reference;
   if (!codigo) return { ignorado: true, motivo: 'sin external_reference' };
 
-  if (!estaPagado(estado)) {
-    /* pending / action_required / failed: no se toca el stock.
-       Si falla, la reserva se libera sola al vencer el TTL. */
-    return { procesado: false, estado, orden: codigo };
-  }
+  const info = analizarOrdenMP(ordenMP);
 
-  /* Monto pagado: `total_paid_amount` o `total_amount`. */
-  const monto = Number(ordenMP.total_paid_amount ?? ordenMP.total_amount ?? 0);
-
-  /* Id del pago asociado (para la tabla pagos / idempotencia). */
-  const pagos = ordenMP.transactions?.payments || [];
-  const pago = pagos.find((p) => estaPagado(p.status)) || pagos[0] || null;
-  const paymentId = pago?.id
-    ? String(pago.id)
-    : `order-${ordenMP.id}`; /* respaldo si aún no hay payment */
+  /* paymentId: el pago acreditado; si aún no existe, el id de la orden
+     como clave de idempotencia del evento. */
+  const paymentId = info.paymentId || `order-${ordenMP.id}`;
 
   const res = await confirmarPago({
     paymentId,
     ordenCodigo: codigo,
-    monto,
-    estado,
+    montoPagado: info.montoPagado,
+    acreditado: info.acreditado,
+    statusDetail: info.statusDetail,
     payload: ordenMP,
   });
-  return { procesado: true, ...res, estado };
+  return res;
 }
 
 /* Procesa un pago consultado en la API (events type "payment"). */
 async function procesarPagoMP(pago) {
-  const estado = String(pago.status || '').toLowerCase();
-  const codigo = pago.external_reference;
+  const codigo = pago?.external_reference;
   if (!codigo) return { ignorado: true, motivo: 'sin external_reference' };
-  if (!estaPagado(estado)) {
-    return { procesado: false, estado, orden: codigo };
-  }
+
+  const acreditado = pagoAcreditado(pago);
   const res = await confirmarPago({
     paymentId: String(pago.id),
     ordenCodigo: codigo,
-    monto: Number(pago.transaction_amount || 0),
-    estado,
+    montoPagado: acreditado ? montoDePago(pago) : 0,
+    acreditado,
+    statusDetail: detallePago(pago),
     payload: pago,
   });
-  return { procesado: true, ...res, estado };
+  return res;
 }
 
 module.exports = async function handler(req, res) {
@@ -192,3 +237,7 @@ module.exports = async function handler(req, res) {
 /* No parsear el body en Vercel: la firma se calcula sobre la query
    y necesitamos la request cruda. */
 module.exports.config = { api: { bodyParser: false } };
+
+/* Utilidades exportadas SOLO para pruebas automatizadas (no se usan en
+   el handler ni contienen datos sensibles). */
+module.exports.__pruebas = { analizarOrdenMP, pagoAcreditado, montoDePago };
