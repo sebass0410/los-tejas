@@ -40,3 +40,5 @@ reto-*.png
 
 # Archivos sueltos de diagnóstico / volcados de consola
 y cupones de Los Tejas Punk*
+.tmp-qa/
+*.cjs
