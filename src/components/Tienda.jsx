@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './Tienda.css';
+import { obtenerEstadoTienda, crearOrden, iniciarCheckout } from '../datos/api';
 
 /* ============================================================
    Tienda — sección que se abre al pulsar la tarjeta "Tienda"
@@ -48,6 +49,56 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
 
   /* Carrito abierto dentro del panel: lista de lo agregado + total */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
+
+  /* ===== Fase 2: pago con Mercado Pago ===== */
+  /* ¿El backend permite pagar ahora? Se consulta /api/estado al abrir.
+     En modo prueba queda deshabilitado para visitantes públicos. */
+  const [pagoDisponible, setPagoDisponible] = useState(false);
+  const [mostrarFormulario, setMostrarFormulario] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [errorPago, setErrorPago] = useState('');
+  const [form, setForm] = useState({
+    nombre: '',
+    correo: '',
+    telefono: '',
+    direccion: '',
+    ciudad: '',
+    departamento: '',
+  });
+
+  useEffect(() => {
+    let vivo = true;
+    obtenerEstadoTienda().then((est) => {
+      if (vivo) setPagoDisponible(Boolean(est?.pago_habilitado));
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  const cambiarForm = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  /* Crea la orden (reserva stock) y redirige al Checkout Pro. */
+  const confirmarYPagar = async (e) => {
+    e.preventDefault();
+    setErrorPago('');
+    setEnviando(true);
+    try {
+      const creada = await crearOrden(form, carrito);
+      const codigo = creada?.orden?.codigo;
+      if (!codigo) throw new Error('No se pudo crear la orden.');
+      const pago = await iniciarCheckout(codigo);
+      if (!pago?.url_checkout) throw new Error('No se recibió la URL de pago.');
+      /* Redirección al checkout de Mercado Pago. */
+      window.location.href = pago.url_checkout;
+    } catch (err) {
+      setErrorPago(err.message || 'No se pudo iniciar el pago. Intenta de nuevo.');
+      setEnviando(false);
+    }
+  };
 
   const elegirTalle = (id, talle) => {
     setTalles((prev) => ({ ...prev, [id]: talle }));
@@ -131,11 +182,107 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
                   ⚠ Pedido de preventa: se paga al confirmar la entrega.
                 </p>
               )}
-              <button type="button" className="tienda-comprar" onClick={onClose}>
+
+              {/* Fase 2: botón que abre el formulario de datos y luego
+                  lleva al Checkout Pro de Mercado Pago (modo prueba). */}
+              {!pagoDisponible && (
+                <p className="tienda-pago-aviso">
+                  ⚠ El cobro en línea todavía no está habilitado para el público.
+                </p>
+              )}
+              <button
+                type="button"
+                className="tienda-comprar"
+                disabled={!pagoDisponible || enviando}
+                onClick={() => setMostrarFormulario(true)}
+              >
                 {carrito.some((item) => item.preventa)
-                  ? 'Confirmar reserva (¡pronto!)'
-                  : 'Finalizar compra (¡pronto!)'}
+                  ? 'Confirmar reserva'
+                  : 'Finalizar compra'}
               </button>
+
+              {/* Formulario de comprador: obligatorio para crear la orden y
+                  continuar al pago. Se muestra dentro del mismo panel. */}
+              {mostrarFormulario && (
+                <form className="tienda-form" onSubmit={confirmarYPagar}>
+                  <p className="tienda-form-titulo">Datos para la reserva</p>
+                  <input
+                    className="tienda-input"
+                    name="nombre"
+                    placeholder="Nombre y apellido"
+                    value={form.nombre}
+                    onChange={cambiarForm}
+                    maxLength={120}
+                    required
+                  />
+                  <input
+                    className="tienda-input"
+                    name="correo"
+                    type="email"
+                    placeholder="Correo (te enviamos el comprobante)"
+                    value={form.correo}
+                    onChange={cambiarForm}
+                    required
+                  />
+                  <input
+                    className="tienda-input"
+                    name="telefono"
+                    placeholder="Teléfono / WhatsApp"
+                    value={form.telefono}
+                    onChange={cambiarForm}
+                    maxLength={20}
+                  />
+                  <input
+                    className="tienda-input"
+                    name="direccion"
+                    placeholder="Dirección de entrega"
+                    value={form.direccion}
+                    onChange={cambiarForm}
+                    maxLength={240}
+                  />
+                  <div className="tienda-form-fila">
+                    <input
+                      className="tienda-input"
+                      name="ciudad"
+                      placeholder="Ciudad"
+                      value={form.ciudad}
+                      onChange={cambiarForm}
+                      maxLength={100}
+                    />
+                    <input
+                      className="tienda-input"
+                      name="departamento"
+                      placeholder="Departamento"
+                      value={form.departamento}
+                      onChange={cambiarForm}
+                      maxLength={100}
+                    />
+                  </div>
+
+                  {errorPago && <p className="tienda-error">{errorPago}</p>}
+
+                  <div className="tienda-form-botones">
+                    <button
+                      type="submit"
+                      className="tienda-publicar"
+                      disabled={enviando}
+                    >
+                      {enviando ? 'Redirigiendo…' : `Pagar ${formatearPrecio(total)}`}
+                    </button>
+                    <button
+                      type="button"
+                      className="tienda-cancelar"
+                      disabled={enviando}
+                      onClick={() => setMostrarFormulario(false)}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                  <p className="tienda-form-nota">
+                    Te llevamos a Mercado Pago para pagar de forma segura.
+                  </p>
+                </form>
+              )}
             </>
           )}
         </div>

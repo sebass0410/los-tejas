@@ -66,6 +66,23 @@ function requerirCredencialesPago() {
   return env.MP_ACCESS_TOKEN;
 }
 
+/* ===== CANDADO DEL FLUJO DE PRUEBA =====
+   En modo test nadie debe poder cobrar ni generar checkouts de prueba
+   desde la página pública. Solo se permite con un token de autorización
+   privado, enviado en el header `x-qa-token` y que coincida con la
+   variable QA_CHECKOUT_TOKEN (que NUNCA se expone al navegador).
+
+   Si no hay QA_CHECKOUT_TOKEN configurado, el flujo de prueba queda
+   CERRADO por completo: los visitantes ven la tienda normal, pero el
+   botón de pago responde 403 hasta que se habilite el cobro real. */
+function requerirFlujoPermitido(req) {
+  if (env.esProduccion) return true; /* en producción no hay candado */
+  const esperado = (process.env.QA_CHECKOUT_TOKEN || '').trim();
+  if (!esperado) return false;
+  const enviado = String(req?.headers?.['x-qa-token'] || '').trim();
+  return enviado.length > 0 && enviado === esperado;
+}
+
 /* Verifica la conexión a la base. */
 function requerirBaseDeDatos() {
   if (!env.DATABASE_URL) {
@@ -93,6 +110,7 @@ module.exports = {
   env,
   ErrorHttp,
   requerirCredencialesPago,
+  requerirFlujoPermitido,
   requerirBaseDeDatos,
   urlBase,
 };

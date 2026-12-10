@@ -1,14 +1,25 @@
 /* ============================================================
-   CLIENTE DE MERCADO PAGO — Checkout Pro
+   CLIENTE DE MERCADO PAGO — Orders API + Checkout Pro
    ------------------------------------------------------------
-   Usa `fetch` nativo (Node 18+, que es lo que corre Vercel) para
-   no añadir el SDK como dependencia. Endpoints oficiales:
+   Usa `fetch` nativo (Node 18+, el que corre Vercel): sin SDK.
 
-     POST https://api.mercadopago.com/checkout/preferences   (crear)
-     GET  https://api.mercadopago.com/v1/payments/{id}      (consultar)
+   Flujo elegido (Orders API, modo redirect a Checkout Pro):
+     1) POST /v1/orders  → devuelve { id, status, checkout_url }
+     2) El comprador se redirige a `checkout_url`.
+     3) Mercado Pago envía webhooks:
+          type "order"   (data.id = id de la orden de MP)
+          type "payment" (data.id = id del pago)
+     4) Antes de confirmar, se CONSULTA el estado real:
+          GET /v1/orders/{order_id}
+          GET /v1/payments/{payment_id}
 
-   Autenticación: header `Authorization: Bearer <ACCESS_TOKEN>`.
-   El token es SECRETO y solo vive en el servidor (variable de entorno).
+   Autenticación: Authorization: Bearer <ACCESS_TOKEN> (solo servidor).
+
+   Docs oficiales:
+     - Crear orden:  POST /v1/orders
+     - Consultar:    GET  /v1/orders/{order_id}
+     - IDs de MP pueden venir EN MAYÚSCULAS (ORD01JQ… / PAY01…); para
+       firmas y comparaciones se normalizan a minúsculas.
    ============================================================ */
 
 'use strict';
@@ -17,63 +28,22 @@ const { env, requerirCredencialesPago, ErrorHttp } = require('./env');
 
 const API = 'https://api.mercadopago.com';
 
-/* Construye el payload de la preferencia a partir de la orden ya
-   validada en el servidor. Los precios vienen de la base, nunca del
-   navegador. */
-function construirPreferencia({ orden, lineas, urlBase, correo }) {
-  const items = lineas.map((l) => ({
-    id: l.variante_id,
-    title: l.talle ? `${l.nombre} (Talle ${l.talle})` : l.nombre,
-    description: `Los Tejas Punk · ${l.producto_id}`,
-    quantity: l.cantidad,
-    currency_id: 'COP',
-    unit_price: l.precio_unitario,
-  }));
+/* Estados de orden de MP que cuentan como PAGO EXITOSO. */
+const ESTADOS_PAGADOS = new Set(['processed', 'paid', 'approved']);
 
-  /* Back URLs: a dónde vuelve el cliente tras pagar. */
-  const backUrls = {
-    success: `${urlBase}/?pago=exito&orden=${orden.codigo}`,
-    pending: `${urlBase}/?pago=pendiente&orden=${orden.codigo}`,
-    failure: `${urlBase}/?pago=error&orden=${orden.codigo}`,
-  };
-
+function ventaRequestInit(token, method, body) {
   return {
-    items,
-    payer: {
-      email: correo || orden.comprador?.correo || undefined,
-      name: orden.comprador?.nombre || undefined,
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
     },
-    back_urls: backUrls,
-    auto_return: 'approved',
-    /* `external_reference` es el puente entre la preferencia y nuestra
-       orden: el webhook la usa para saber qué orden se está pagando. */
-    external_reference: orden.codigo,
-    notification_url: `${urlBase}/api/webhook`,
-    statement_descriptor: 'LOS TEJAS PUNK',
-    /* Expira igual que la reserva de stock (15 min por defecto). */
-    expires: true,
-    expiration_date_from: new Date().toISOString(),
-    expiration_date_to: new Date(Date.now() + env.RESERVA_MINUTOS * 60_000).toISOString(),
+    body: body ? JSON.stringify(body) : undefined,
   };
 }
 
-/* Crea la preferencia y devuelve { id, init_point, sandbox_init_point }. */
-async function crearPreferencia(payload) {
-  const token = requerirCredencialesPago();
-  let res;
-  try {
-    res = await fetch(`${API}/checkout/preferences`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-  } catch (e) {
-    throw new ErrorHttp(502, 'No se pudo contactar a Mercado Pago.', e.message);
-  }
-
+/* Traduce una respuesta de MP a JSON sin filtrar detalles sensibles. */
+async function leerRespuesta(res, contexto) {
   const texto = await res.text();
   let datos = null;
   try {
@@ -81,60 +51,132 @@ async function crearPreferencia(payload) {
   } catch (_) {
     datos = null;
   }
-
   if (!res.ok) {
-    /* No filtrar el token ni datos sensibles en el mensaje. */
-    const mensaje = datos?.message || datos?.error || 'Error al crear la preferencia.';
-    throw new ErrorHttp(502, 'Mercado Pago rechazó la preferencia.', {
+    const mensaje =
+      datos?.message || datos?.error || (texto || '').slice(0, 240) || 'Error de Mercado Pago.';
+    throw new ErrorHttp(502, `${contexto}: Mercado Pago respondió ${res.status}.`, {
       status: res.status,
       mensaje,
       causas: datos?.cause || datos?.errors || null,
     });
   }
+  return datos;
+}
+
+/* ------------------------------------------------------------
+   Construye el cuerpo de la orden de MP a partir de la orden ya
+   validada en el servidor. Los precios salen de nuestro catálogo,
+   nunca del navegador.
+   ------------------------------------------------------------ */
+function construirOrdenMP({ orden, lineas, urlBase }) {
+  const items = lineas.map((l) => ({
+    /* `external_code` = nuestro varianteId; permite cruzar el ítem
+       de MP con el inventario en el webhook. */
+    external_code: l.variante_id,
+    title: l.talle ? `${l.nombre} (Talle ${l.talle})` : l.nombre,
+    description: `Los Tejas Punk · ${l.producto_id}`,
+    category_id: 'clothing',
+    quantity: l.cantidad,
+    unit_price: l.precio_unitario,
+    currency_id: 'COP',
+  }));
 
   return {
-    id: datos.id,
-    init_point: datos.init_point,
-    sandbox_init_point: datos.sandbox_init_point,
-    /* En modo test devolvemos el sandbox; en producción, el real. */
-    url_pago: env.esProduccion ? datos.init_point : datos.sandbox_init_point || datos.init_point,
+    /* `online`: pago inmediato por web (Checkout Pro). */
+    type: 'online',
+    /* `automatic`: el pago se procesa solo, sin confirmación manual. */
+    processing_mode: 'automatic',
+    external_reference: orden.codigo,
+    total_amount: String(orden.total),
+    items,
+    payer: {
+      email: orden.comprador?.correo,
+      ...(orden.comprador?.nombre
+        ? { first_name: orden.comprador.nombre, last_name: 'Cliente' }
+        : {}),
+    },
+    config: {
+      online: {
+        /* A dónde vuelve el comprador tras pagar. `accepted` se usa
+           además de success/failure/pending en la Orders API. */
+        back_urls: {
+          success: `${urlBase}/?pago=exito&orden=${orden.codigo}`,
+          pending: `${urlBase}/?pago=pendiente&orden=${orden.codigo}`,
+          failure: `${urlBase}/?pago=error&orden=${orden.codigo}`,
+        },
+        /* Notificaciones de esta orden (además de la config global). */
+        notification_url: `${urlBase}/api/webhook`,
+        /* El estado "accepted" permite auto-return al aprobarse. */
+        auto_return: 'approved',
+      },
+    },
   };
 }
 
-/* Consulta un pago por id. Devuelve el objeto oficial de MP. */
-async function consultarPago(paymentId) {
+/* Crea la orden en MP y devuelve { id, status, checkout_url, sandbox_url }. */
+async function crearOrdenMP(payload) {
   const token = requerirCredencialesPago();
-  const res = await fetch(`${API}/v1/payments/${encodeURIComponent(paymentId)}`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) {
-    const texto = await res.text().catch(() => '');
-    throw new ErrorHttp(502, 'No se pudo consultar el pago en Mercado Pago.', {
-      status: res.status,
-      detalle: texto.slice(0, 300),
+  let res;
+  try {
+    res = await fetch(`${API}/v1/orders`, ventaRequestInit(token, 'POST', payload));
+  } catch (e) {
+    throw new ErrorHttp(502, 'No se pudo contactar a Mercado Pago.', e.message);
+  }
+  const datos = await leerRespuesta(res, 'Crear orden');
+
+  /* `checkout_url` es la página de Checkout Pro a la que se redirige.
+     En pruebas MP puede dar además `sandbox_url`; se prefiere en modo test. */
+  const checkoutUrl = env.esProduccion
+    ? datos.checkout_url
+    : datos.sandbox_url || datos.checkout_url;
+
+  if (!checkoutUrl) {
+    throw new ErrorHttp(502, 'Mercado Pago no devolvió una URL de checkout.', {
+      status: datos.status,
+      mensaje: 'Falta checkout_url en la respuesta.',
     });
   }
-  return res.json();
+
+  return {
+    id: datos.id,
+    status: datos.status,
+    checkout_url: checkoutUrl,
+    checkout_url_real: datos.checkout_url,
+    sandbox_url: datos.sandbox_url || null,
+  };
 }
 
-/* Consulta una preferencia (para obtener los pagos asociados). */
-async function consultarPreferencia(preferenceId) {
+/* Consulta una orden por id (GET /v1/orders/{id}). */
+async function consultarOrdenMP(orderId) {
   const token = requerirCredencialesPago();
   const res = await fetch(
-    `${API}/checkout/preferences/${encodeURIComponent(preferenceId)}`,
-    { headers: { Authorization: `Bearer ${token}` } }
+    `${API}/v1/orders/${encodeURIComponent(orderId)}`,
+    ventaRequestInit(token, 'GET')
   );
-  if (!res.ok) {
-    throw new ErrorHttp(502, 'No se pudo consultar la preferencia en Mercado Pago.', {
-      status: res.status,
-    });
-  }
-  return res.json();
+  return leerRespuesta(res, 'Consultar orden');
+}
+
+/* Consulta un pago por id (GET /v1/payments/{id}). */
+async function consultarPagoMP(paymentId) {
+  const token = requerirCredencialesPago();
+  const res = await fetch(
+    `${API}/v1/payments/${encodeURIComponent(paymentId)}`,
+    ventaRequestInit(token, 'GET')
+  );
+  return leerRespuesta(res, 'Consultar pago');
+}
+
+/* Indica si el estado de una orden/pago equivale a "pagado". */
+function estaPagado(estado) {
+  return ESTADOS_PAGADOS.has(String(estado || '').toLowerCase());
 }
 
 module.exports = {
-  construirPreferencia,
-  crearPreferencia,
-  consultarPago,
-  consultarPreferencia,
+  construirOrdenMP,
+  crearOrdenMP,
+  consultarOrdenMP,
+  consultarPagoMP,
+  consultarPago: consultarPagoMP, // compatibilidad con el nombre anterior
+  estaPagado,
+  ESTADOS_PAGADOS,
 };

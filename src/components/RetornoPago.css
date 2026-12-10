@@ -1,0 +1,122 @@
+/* ============================================================
+   Cartel de retorno de pago (components/RetornoPago.jsx)
+   Flota sobre la página, con la misma paleta de la tienda.
+   ============================================================ */
+
+.retorno-pago {
+  position: fixed;
+  left: 50%;
+  bottom: 1.6rem;
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.7rem 0.8rem 0.7rem 0.9rem;
+  background-color: var(--negro-suave, #141414);
+  border: 3px solid var(--verde, #22c55e);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
+  animation: retorno-pago-entra 0.25s ease;
+}
+
+@keyframes retorno-pago-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.retorno-pago__icono {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  font-size: 0.95rem;
+  background: var(--verde, #22c55e);
+  border-radius: 50%;
+  color: #06240f;
+}
+
+.retorno-pago__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.retorno-pago__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo, 'Anton', sans-serif);
+  font-size: 0.9rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo, #facc15);
+}
+
+.retorno-pago__detalle {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--blanco, #f5f2ec);
+}
+
+.retorno-pago__codigo {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.retorno-pago__cerrar {
+  flex: 0 0 auto;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.75);
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 7px;
+  padding: 0.3rem 0.45rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.retorno-pago__cerrar:hover,
+.retorno-pago__cerrar:focus-visible {
+  border-color: var(--rojo, #e52521);
+  color: var(--rojo, #e52521);
+  outline: none;
+}
+
+/* En celular ocupa el ancho disponible sin salirse del marco. */
+@media (max-width: 520px) {
+  .retorno-pago {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.9rem;
+    width: auto;
+    max-width: none;
+    transform: none;
+    animation-name: retorno-pago-entra-movil;
+  }
+}
+
+@keyframes retorno-pago-entra-movil {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

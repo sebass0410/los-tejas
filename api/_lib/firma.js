@@ -41,6 +41,27 @@ function parsearFirma(header) {
 /* Comprueba la firma. `dataId` es el id del recurso notificado (query
    string `data.id`), `requestId` el header `x-request-id`, y `secret`
    la clave secreta configurada en el panel de Mercado Pago. */
+/* Comprueba la firma. `dataId` es el id del recurso notificado (query
+   string `data.id`), `requestId` el header `x-request-id`, y `secret`
+   la clave secreta configurada en el panel de Mercado Pago.
+
+   Formato OFICIAL del manifest (Mercado Pago, "Without SDKs"):
+     id:[data.id];request-id:[x-request-id];ts:[ts];
+   - prefijo `id:` (no solo el valor),
+   - `data.id` en minúsculas,
+   - si `data.id` o `x-request-id` NO vienen, ese campo se OMITE
+     del manifest (no se deja vacío),
+   - `ts:` siempre va,
+   - el `;` final es parte del manifest. */
+function construirManifest({ dataId, requestId, ts }) {
+  const partes = [];
+  const id = String(dataId || '').toLowerCase();
+  if (id) partes.push(`id:${id}`);
+  if (requestId) partes.push(`request-id:${requestId}`);
+  partes.push(`ts:${ts}`);
+  return `${partes.join(';')};`;
+}
+
 function validarFirma({ header, requestId, dataId, secret }) {
   if (!secret) {
     /* Sin secreto configurado no se puede validar: se rechaza, no se acepta. */
@@ -49,11 +70,15 @@ function validarFirma({ header, requestId, dataId, secret }) {
   const firma = parsearFirma(header);
   if (!firma) return { ok: false, motivo: 'x-signature ausente o malformado' };
 
-  const idRecurso = String(dataId || '').toLowerCase();
-  const manifest = `${idRecurso};${requestId || ''};${firma.ts};`;
-
+  const manifest = construirManifest({ dataId, requestId, ts: firma.ts });
   const esperado = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
   const recibido = String(firma.v1 || '').toLowerCase();
+
+  /* Validar formato hex antes de convertir (un valor no-hex haría
+     Buffer.from devolver un buffer vacío o parcial). */
+  if (!/^[0-9a-f]{64}$/.test(recibido)) {
+    return { ok: false, motivo: 'v1 no es un HMAC-SHA256 hex válido' };
+  }
 
   /* timingSafeEqual exige buffers de igual longitud. */
   const a = Buffer.from(esperado, 'hex');
@@ -65,4 +90,4 @@ function validarFirma({ header, requestId, dataId, secret }) {
   return { ok, motivo: ok ? 'firma válida' : 'firma no coincide', manifest };
 }
 
-module.exports = { validarFirma, parsearFirma };
+module.exports = { validarFirma, parsearFirma, construirManifest };

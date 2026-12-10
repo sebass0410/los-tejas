@@ -8,6 +8,7 @@
 
 const { leerCuerpo, validarComprador, validarItems } = require('./_lib/validacion');
 const { crearOrden } = require('./_lib/ordenes');
+const { ErrorHttp, requerirFlujoPermitido } = require('./_lib/env');
 const { enviar, preflight, metodoNoPermitido, responderError } = require('./_lib/respuesta');
 
 module.exports = async function handler(req, res) {
@@ -15,6 +16,15 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return metodoNoPermitido(res, 'POST');
 
   try {
+    /* Mismo candado que /api/checkout: en modo prueba, solo operadores. */
+    if (!requerirFlujoPermitido(req)) {
+      throw new ErrorHttp(
+        403,
+        'La compra en línea todavía no está disponible al público.',
+        'Está en modo de pruebas y deshabilitado para visitantes.'
+      );
+    }
+
     const cuerpo = leerCuerpo(req);
     const comprador = validarComprador(cuerpo.comprador);
     const items = validarItems(cuerpo.items);

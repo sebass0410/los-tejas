@@ -19,6 +19,7 @@ import { CLAVE_SESION, leerApodo } from './components/Hamburguesa';
 import BotonCanal from './components/BotonCanal';
 import Advertencia, { CLAVE_MEMORIA } from './components/Advertencia';
 import { MiniPlayer } from './components/Musica';
+import RetornoPago from './components/RetornoPago';
 
 /* Fondo servido desde la carpeta public/.
    PUBLIC_URL respeta el "homepage" de package.json, así que funciona igual
@@ -313,6 +314,10 @@ function App() {
 
         <p>&copy; {new Date().getFullYear()} Los Tejas Punk. Todos los derechos reservados.</p>
       </footer>
+
+      {/* Cartel de retorno de pago: al volver de Mercado Pago consulta
+          el estado REAL de la orden y lo muestra. No afecta a los paneles. */}
+      <RetornoPago />
 
       {/* Mini-reproductor persistente: vive FUERA del panel de Música
           para que la canción siga sonando al cerrar el panel y navegar. */}

@@ -370,3 +370,149 @@
     animation: none;
   }
 }
+
+
+/* ===== FASE 2: PAGO CON MERCADO PAGO ===== */
+/* Aviso cuando el cobro en línea no está habilitado al público
+   (modo prueba cerrado para visitantes). */
+.tienda-pago-aviso {
+  margin: 0.4rem 0 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+}
+
+/* Botón principal de pago: deshabilitado mientras no haya pago. */
+.tienda-comprar:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  background-color: var(--gris, #666);
+}
+
+/* Formulario de datos del comprador dentro del carrito.
+   Usa la misma paleta y los mismos bordes que el resto de la tienda. */
+.tienda-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  padding: 0.8rem;
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 2px dashed var(--verde);
+  border-radius: 10px;
+}
+
+.tienda-form-titulo {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 0.85rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-align: center;
+}
+
+.tienda-form-fila {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tienda-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--fuente-titulo);
+  font-size: 0.85rem;
+  color: var(--amarillo);
+  background-color: var(--negro);
+  border: 2px solid var(--verde-oscuro);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+}
+
+.tienda-input::placeholder {
+  color: rgba(250, 204, 21, 0.5);
+}
+
+.tienda-input:focus {
+  outline: none;
+  border-color: var(--verde);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+}
+
+.tienda-form-botones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.tienda-publicar,
+.tienda-cancelar {
+  flex: 1 1 auto;
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-radius: 8px;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tienda-publicar {
+  color: var(--negro);
+  background-color: var(--verde);
+  border: none;
+}
+
+.tienda-publicar:hover:not(:disabled),
+.tienda-publicar:focus-visible {
+  background-color: var(--amarillo);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+  outline: none;
+}
+
+.tienda-publicar:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.tienda-cancelar {
+  color: var(--amarillo);
+  background-color: transparent;
+  border: 2px solid var(--verde-oscuro);
+}
+
+.tienda-cancelar:hover:not(:disabled),
+.tienda-cancelar:focus-visible {
+  border-color: var(--rojo);
+  outline: none;
+}
+
+.tienda-form-nota {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+
+/* Error de pago (stock, orden, credenciales, etc.). */
+.tienda-error {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: #ffd9d7;
+  background-color: rgba(229, 37, 33, 0.18);
+  border: 1px solid var(--rojo);
+  border-radius: 8px;
+  text-align: center;
+}
+
+/* En móvil el par Ciudad/Departamento se apila para no apretarse. */
+@media (max-width: 520px) {
+  .tienda-form-fila,
+  .tienda-form-botones {
+    flex-direction: column;
+  }
+}

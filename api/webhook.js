@@ -1,21 +1,23 @@
 /* ============================================================
-   POST /api/webhook — Notificaciones de Mercado Pago
+   POST /api/webhook — Notificaciones de Mercado Pago (Orders API)
    ------------------------------------------------------------
-   Reglas de oro (todas implementadas aquí):
-   1) VALIDAR LA FIRMA antes de confiar en nada (x-signature).
+   Reglas implementadas (en este orden):
+   1) FIRMA: valida `x-signature` con el manifest oficial
+      `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`.
       Si no valida → 401 y no se toca la base.
-   2) IDEMPOTENCIA: mp puede reenviar el mismo evento; usamos
-      (request_id, payment_id) para no procesar dos veces.
-   3) NO DISCREPAR DEL ESTADO: el evento notificado NO es la prueba
-      del pago. Se consulta el pago en la API de MP y se confirma
-      según el estado real de esa respuesta.
-   4) RESPONDER RÁPIDO (200) para que MP no reintente; el trabajo
-      real se hace dentro de la misma invocación (consulta rápida).
+      El id puede llegar en MAYÚSCULAS (ORD01… / PAY01…); la firma
+      se calcula en minúsculas según la doc.
+   2) IDEMPOTENCIA: no se procesa dos veces el mismo evento
+      (request_id único) ni dos veces el mismo pago
+      (payment_id como PK de la tabla pagos).
+   3) ESTADO REAL: el evento NO es la prueba de pago. Se consulta
+      la orden/pago en la API de MP y se confirma según esa respuesta.
+   4) RESPUESTA RÁPIDA con 200 para que MP no reintente.
 
-   Tipos de evento que se manejan:
-   - payment.*            → data.id = id del pago
-   - order.* / merchant_order.* → data.id = orden de MP; se buscan
-                             sus pagos y se procesan los aprobados
+   Eventos manejados:
+   - type "order"   → data.id = id de la orden de MP  (GET /v1/orders/{id})
+   - type "payment" → data.id = id del pago           (GET /v1/payments/{id})
+   - merchant_order (formato clásico) → se ignora con 200 (no aplica a Orders)
    ============================================================ */
 
 'use strict';
@@ -23,7 +25,11 @@
 const { validarFirma } = require('./_lib/firma');
 const { env, ErrorHttp } = require('./_lib/env');
 const { consulta } = require('./_lib/db');
-const { consultarPago, consultarPreferencia } = require('./_lib/mercadopago');
+const {
+  consultarOrdenMP,
+  consultarPagoMP,
+  estaPagado,
+} = require('./_lib/mercadopago');
 const { confirmarPago } = require('./_lib/ordenes');
 const { enviar, metodoNoPermitido, responderError } = require('./_lib/respuesta');
 
@@ -45,7 +51,7 @@ function recibirBody(req) {
   });
 }
 
-/* Registra el webhook. Devuelve true si es un duplicado ya procesado. */
+/* Registra el evento. Devuelve true si es duplicado ya visto. */
 async function registrarWebhook({ requestId, tipo, accion, recursoId, firmaOk }) {
   try {
     const { rowCount } = await consulta(
@@ -54,10 +60,8 @@ async function registrarWebhook({ requestId, tipo, accion, recursoId, firmaOk })
        ON CONFLICT (origen, request_id) DO NOTHING`,
       [requestId || null, tipo || null, accion || null, recursoId || null, firmaOk]
     );
-    /* rowCount 0 con UNION conflict = ya existía (duplicado). */
     return rowCount === 0;
   } catch (e) {
-    /* Si el log falla, no debe bloquear el cobro; solo se anota. */
     console.warn('[webhook] no se pudo registrar el evento:', e.message);
     return false;
   }
@@ -74,35 +78,60 @@ async function marcarProcesado({ requestId, detalle }) {
   }
 }
 
-/* Procesa un pago real (consultado a MP). Devuelve resumen. */
-async function procesarPago(pago) {
-  const estado = pago.status; // approved | pending | rejected | in_process | ...
-  const codigo = pago.external_reference;
-  if (!codigo) {
-    return { ignorado: true, motivo: 'sin external_reference' };
-  }
+/* Confirma una orden de MP consultada en la API. */
+async function procesarOrdenMP(ordenMP) {
+  const estado = String(ordenMP.status || '').toLowerCase();
+  const codigo = ordenMP.external_reference;
+  if (!codigo) return { ignorado: true, motivo: 'sin external_reference' };
 
-  if (estado !== 'approved') {
-    /* Pendiente/rechazado: no consumimos stock. Si está rechazado y la
-       orden sigue pendiente, se deja que expire sola (TTL). */
+  if (!estaPagado(estado)) {
+    /* pending / action_required / failed: no se toca el stock.
+       Si falla, la reserva se libera sola al vencer el TTL. */
     return { procesado: false, estado, orden: codigo };
   }
 
-  const { yaProcesado, ordenCodigo } = await confirmarPago({
+  /* Monto pagado: `total_paid_amount` o `total_amount`. */
+  const monto = Number(ordenMP.total_paid_amount ?? ordenMP.total_amount ?? 0);
+
+  /* Id del pago asociado (para la tabla pagos / idempotencia). */
+  const pagos = ordenMP.transactions?.payments || [];
+  const pago = pagos.find((p) => estaPagado(p.status)) || pagos[0] || null;
+  const paymentId = pago?.id
+    ? String(pago.id)
+    : `order-${ordenMP.id}`; /* respaldo si aún no hay payment */
+
+  const res = await confirmarPago({
+    paymentId,
+    ordenCodigo: codigo,
+    monto,
+    estado,
+    payload: ordenMP,
+  });
+  return { procesado: true, ...res, estado };
+}
+
+/* Procesa un pago consultado en la API (events type "payment"). */
+async function procesarPagoMP(pago) {
+  const estado = String(pago.status || '').toLowerCase();
+  const codigo = pago.external_reference;
+  if (!codigo) return { ignorado: true, motivo: 'sin external_reference' };
+  if (!estaPagado(estado)) {
+    return { procesado: false, estado, orden: codigo };
+  }
+  const res = await confirmarPago({
     paymentId: String(pago.id),
     ordenCodigo: codigo,
-    monto: pago.transaction_amount,
+    monto: Number(pago.transaction_amount || 0),
     estado,
     payload: pago,
   });
-  return { procesado: true, yaProcesado, orden: ordenCodigo };
+  return { procesado: true, ...res, estado };
 }
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return metodoNoPermitido(res, 'POST');
 
   try {
-    /* La firma se calcula sobre la query string, no sobre el body. */
     const url = new URL(req.url, 'http://localhost');
     const dataId = url.searchParams.get('data.id') || url.searchParams.get('data_id');
 
@@ -110,63 +139,56 @@ module.exports = async function handler(req, res) {
     if (!cuerpo) throw new ErrorHttp(400, 'Webhook con body inválido.');
 
     const requestId = req.headers['x-request-id'];
+    const recursoEnviado = String(dataId || cuerpo?.data?.id || '');
+
+    /* 1) FIRMA (obligatoria). */
     const firma = validarFirma({
       header: req.headers['x-signature'],
       requestId,
-      dataId: dataId || cuerpo?.data?.id,
+      dataId: recursoEnviado,
       secret: env.MP_WEBHOOK_SECRET,
     });
-
     if (!firma.ok) {
-      /* No se procesa nada si el origen no es verificable. */
       console.warn('[webhook] firma inválida:', firma.motivo);
       return enviar(res, 401, { ok: false, error: 'Firma inválida.' });
     }
 
-    const tipo = cuerpo.type || cuerpo.topic;
+    const tipo = String(cuerpo.type || cuerpo.topic || '').toLowerCase();
     const accion = cuerpo.action;
-    const recursoId = String(dataId || cuerpo?.data?.id || '');
 
-    /* Deduplicación por request_id. */
+    /* 2) Deduplicación por request_id. */
     const duplicado = await registrarWebhook({
       requestId,
       tipo,
       accion,
-      recursoId,
+      recursoId: recursoEnviado.toLowerCase(),
       firmaOk: true,
     });
-    if (duplicado) {
-      return enviar(res, 200, { ok: true, duplicado: true });
-    }
+    if (duplicado) return enviar(res, 200, { ok: true, duplicado: true });
 
     let resultado = { ok: true };
 
-    if (tipo === 'payment') {
-      /* 3) Verificar el estado REAL del pago contra la API de MP. */
-      const pago = await consultarPago(recursoId);
-      resultado = { ok: true, ...(await procesarPago(pago)) };
-    } else if (tipo === 'merchant_order' || tipo === 'order') {
-      /* Para órdenes de MP, recuperar sus pagos e intentar confirmar. */
-      const pagoId = cuerpo?.data?.id;
-      const detalle = await consultarPreferencia(recursoId).catch(() => null);
-      resultado = {
-        ok: true,
-        tipo,
-        preference: detalle ? detalle.id : null,
-        pago_ref: pagoId || null,
-      };
+    if (tipo === 'order') {
+      /* 3) Estado REAL de la orden en MP. */
+      const ordenMP = await consultarOrdenMP(recursoEnviado);
+      resultado = { ok: true, ...(await procesarOrdenMP(ordenMP)) };
+    } else if (tipo === 'payment') {
+      const pago = await consultarPagoMP(recursoEnviado);
+      resultado = { ok: true, ...(await procesarPagoMP(pago)) };
     } else {
-      resultado = { ok: true, ignorado: true, tipo };
+      /* Eventos que no nos competen (p.ej. merchant_order): 200 para
+         que MP no reintente indefinidamente. */
+      resultado = { ok: true, ignorado: true, tipo: tipo || '(vacío)' };
     }
 
     await marcarProcesado({ requestId, detalle: JSON.stringify(resultado) });
     return enviar(res, 200, resultado);
   } catch (err) {
-    /* Un webhook que no podemos procesar responde 500; MP reintenta. */
+    /* 500 → MP reintenta más tarde. */
     return responderError(res, err);
   }
 };
 
-/* Necesario para que Vercel NO parsee el body y podamos leer la query
-   cruda (la firma se calcula sobre `data.id` de la query). */
+/* No parsear el body en Vercel: la firma se calcula sobre la query
+   y necesitamos la request cruda. */
 module.exports.config = { api: { bodyParser: false } };
