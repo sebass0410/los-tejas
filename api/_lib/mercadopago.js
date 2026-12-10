@@ -129,10 +129,20 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
       /* `payer` SOLO admite `email` en este esquema. */
       email: orden.comprador?.correo,
     },
-    /* URL de retorno INDIVIDUAL admitida por Orders. Mercado Pago
-       añade el resultado de la operación en la query string. Las
-       notificaciones (webhook) se configuran en el panel de MP. */
-    callback_url: `${urlBase}/?pago=retorno&orden=${orden.codigo}`,
+    /* URLs de retorno según la referencia oficial de Checkout Pro
+       (Orders API): van en config.online con los nombres exactos
+       success_url, failure_url y pending_url. NO existe `back_urls`
+       (ese nombre era del esquema de Preferencias) ni `callback_url`
+       (no es un campo de POST /v1/orders).
+       Las notificaciones (webhook) se configuran en el panel de MP. */
+    config: {
+      online: {
+        success_url: `${urlBase}/?pago=exito&orden=${orden.codigo}`,
+        failure_url: `${urlBase}/?pago=error&orden=${orden.codigo}`,
+        pending_url: `${urlBase}/?pago=pendiente&orden=${orden.codigo}`,
+        auto_return: 'approved',
+      },
+    },
   };
 }
 
@@ -143,9 +153,11 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
    `unsupported_properties` / `property_type`, sin gastar una
    petición ni dejar órdenes a medias.
    ============================================================ */
-const PROHIBIDOS_ORDEN = ['config', 'notification_url', 'back_urls'];
+const PROHIBIDOS_ORDEN = ['notification_url', 'back_urls', 'callback_url', 'success_url', 'failure_url', 'pending_url'];
 const PROHIBIDOS_ITEM = ['currency_id'];
 const PROHIBIDOS_PAYER = ['name', 'first_name', 'last_name', 'phone', 'identification'];
+/* Campos admitidos dentro de config.online (referencia oficial). */
+const ADMITIDOS_CONFIG_ONLINE = ['success_url', 'failure_url', 'pending_url', 'auto_return'];
 
 function validarPayloadOrden(payload) {
   const errores = [];
@@ -172,6 +184,20 @@ function validarPayloadOrden(payload) {
   /* Propiedades de nivel superior no admitidas. */
   for (const campo of PROHIBIDOS_ORDEN) {
     if (payload && campo in payload) errores.push(`${campo} no está permitido en la orden.`);
+  }
+
+  /* config.online: solo los campos de la referencia oficial. */
+  if (payload && 'config' in payload) {
+    const online = payload.config?.online;
+    if (!online || typeof online !== 'object') {
+      errores.push('config.online debe ser un objeto.');
+    } else {
+      for (const campo of Object.keys(online)) {
+        if (!ADMITIDOS_CONFIG_ONLINE.includes(campo)) {
+          errores.push(`config.online.${campo} no está permitido.`);
+        }
+      }
+    }
   }
 
   /* items. */
