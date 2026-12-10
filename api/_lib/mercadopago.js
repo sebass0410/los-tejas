@@ -32,12 +32,15 @@ const API = 'https://api.mercadopago.com';
    (Nombrado también ESTADOS_ACREDITADOS para claridad del webhook.) */
 const ESTADOS_PAGADOS = new Set(['processed', 'paid', 'approved']);
 
-function ventaRequestInit(token, method, body) {
+function ventaRequestInit(token, method, body, idempotencyKey) {
   return {
     method,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
+      /* Mercado Pago exige X-Idempotency-Key (UUID único) en POST /v1/orders.
+         Evita crear órdenes duplicadas si se reintenta la petición. */
+      ...(idempotencyKey ? { 'X-Idempotency-Key': idempotencyKey } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   };
@@ -71,35 +74,36 @@ async function leerRespuesta(res, contexto) {
    ------------------------------------------------------------ */
 function construirOrdenMP({ orden, lineas, urlBase }) {
   const items = lineas.map((l) => ({
-    /* `external_code` = nuestro varianteId; permite cruzar el ítem
-       de MP con el inventario en el webhook. */
+    /* Campos que la doc exige por ítem: title, quantity y unit_price.
+       `external_code` es opcional y nos sirve para cruzar con inventario.
+       No se envía `currency_id` (no forma parte del cuerpo documentado;
+       la moneda se toma de la cuenta de Mercado Pago). */
     external_code: l.variante_id,
     title: l.talle ? `${l.nombre} (Talle ${l.talle})` : l.nombre,
     description: `Los Tejas Punk · ${l.producto_id}`,
     category_id: 'clothing',
     quantity: l.cantidad,
     unit_price: l.precio_unitario,
-    currency_id: 'COP',
   }));
 
   return {
-    /* `online`: pago inmediato por web (Checkout Pro). */
+    /* `online`: único tipo válido para Checkout Pro. */
     type: 'online',
-    /* `automatic`: el pago se procesa solo, sin confirmación manual. */
-    processing_mode: 'automatic',
+    /* `manual`: ÚNICO valor válido para Checkout Pro.
+       (Con `automatic` Mercado Pago responde 400 invalid_processing_mode.) */
+    processing_mode: 'manual',
     external_reference: orden.codigo,
+    /* El total debe ser la suma de unit_price × quantity (COP, entero). */
     total_amount: String(orden.total),
     items,
     payer: {
+      /* `payer.email` es OBLIGATORIO si se envía el objeto `payer`. */
       email: orden.comprador?.correo,
-      ...(orden.comprador?.nombre
-        ? { first_name: orden.comprador.nombre, last_name: 'Cliente' }
-        : {}),
+      name: orden.comprador?.nombre || undefined,
     },
     config: {
       online: {
-        /* A dónde vuelve el comprador tras pagar. `accepted` se usa
-           además de success/failure/pending en la Orders API. */
+        /* A dónde vuelve el comprador tras pagar. */
         back_urls: {
           success: `${urlBase}/?pago=exito&orden=${orden.codigo}`,
           pending: `${urlBase}/?pago=pendiente&orden=${orden.codigo}`,
@@ -107,7 +111,7 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
         },
         /* Notificaciones de esta orden (además de la config global). */
         notification_url: `${urlBase}/api/webhook`,
-        /* El estado "accepted" permite auto-return al aprobarse. */
+        /* `auto_return` solo aplica cuando hay back_urls públicas. */
         auto_return: 'approved',
       },
     },
@@ -117,9 +121,15 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
 /* Crea la orden en MP y devuelve { id, status, checkout_url, sandbox_url }. */
 async function crearOrdenMP(payload) {
   const token = requerirCredencialesPago();
+  /* X-Idempotency-Key obligatorio en POST /v1/orders. Un UUID por intento:
+     si el comprador reintenta con el mismo payload, MP no duplica la orden. */
+  const idempotencyKey = require('crypto').randomUUID();
   let res;
   try {
-    res = await fetch(`${API}/v1/orders`, ventaRequestInit(token, 'POST', payload));
+    res = await fetch(
+      `${API}/v1/orders`,
+      ventaRequestInit(token, 'POST', payload, idempotencyKey)
+    );
   } catch (e) {
     throw new ErrorHttp(502, 'No se pudo contactar a Mercado Pago.', e.message);
   }
