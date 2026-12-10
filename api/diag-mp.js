@@ -20,13 +20,21 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return metodoNoPermitido(res, 'GET');
 
   try {
-    /* Informe de autorización (solo booleanos, sin valores). */
+    /* Informe de autorización (solo booleanos + hash corto, sin valores).
+       El hash permite comparar configurado vs recibido sin exponer el
+       secreto (sha256 truncado a 8 hex). */
+    const crypto = require('crypto');
+    const sha8 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 8);
     const configurado = String(process.env.QA_CHECKOUT_TOKEN || '').replace(/\s+/g, '');
     const enviado = String(req.headers['x-qa-token'] || '').replace(/\s+/g, '');
     const informe = {
       token_configurado: configurado.length > 0,
       token_recibido: enviado.length > 0,
       longitudes_coinciden: configurado.length > 0 && enviado.length > 0 && configurado.length === enviado.length,
+      longitud_configurada: configurado.length,
+      longitud_recibida: enviado.length,
+      hash_configurado: configurado ? sha8(configurado) : null,
+      hash_recibido: enviado ? sha8(enviado) : null,
     };
 
     if (!requerirFlujoPermitido(req)) {
