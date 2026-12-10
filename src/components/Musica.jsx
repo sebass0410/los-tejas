@@ -88,75 +88,257 @@ Yah.`,
     titulo: 'Perro Sucio',
     youtubeId: 'u5BkOtaS0Fs',
     imagen: '/caratula.jpg',
-    letra: `Me expulsaron del ciber por morder el teclado
-Chapil en la mano, feriado en el barrio
-Vivo de sobras y de asado quemado
-Perro sucio y orgulloso, no lo niego
+    letra: `Ese perro de mi cuadra
+es un perro infeliz
+sale todos los días
+donde la vecina a hacer pis
 
-¡Perro sucio! (guau, guau)
-¡Perro sucio! (guau, guau)
-Me botaron de todos lados
-Y acá sigo ladrando`,
+Siempre busca en los tarros
+hueso, un poco de comida
+duerme en las calles
+debajo de una alcantarilla
+
+En la esquina de la plaza
+roba tripas, picha piernas
+muerde viejos, corre perras
+pero se queda con las negras
+
+En el parque muerde locos
+en la calle sigue en coches
+pero siempre corre
+marihuanos en las noches
+
+Con sus patas rasca pulgas
+con su hocico huele culos
+con su lengua lame gente
+directivos y gerentes
+
+Siempre mea en todas partes
+siempre ladra todo el día
+siempre caga en las tardes
+frente a la alcaldía
+
+Con sus patas rasca pulgas
+con su hocico huele culos
+con su lengua lame gente
+directivos y gerentes
+
+Siempre mea en todas partes
+siempre ladra todo el día
+siempre caga en las tardes
+frente a la alcaldía
+
+Ese perro de mi cuadra
+es un perro infeliz
+sale todos los días
+donde la vecina a hacer pis
+
+Siempre busca en los tarros
+hueso, un poco de comida
+duerme en las calles
+debajo de una alcantarilla
+
+En la esquina de la plaza
+roba tripas, picha piernas
+muerde viejos, corre perras
+pero se queda con las negras
+
+En el parque muerde locos
+en la calle sigue en coches
+pero siempre corre
+marihuanos en las noches
+
+Con sus patas rasca pulgas
+con su hocico huele culos
+con su lengua lame gente
+directivos y gerentes
+
+Siempre mea en todas partes
+siempre ladra todo el día
+siempre caga en las tardes
+frente a la alcaldía
+
+Con sus patas rasca pulgas
+con su hocico huele culos
+con su lengua lame gente
+directivos y gerentes
+
+Siempre mea en todas partes
+siempre ladra todo el día
+siempre caga en las tardes
+frente a la alcaldía`,
   },
   {
     numero: '03',
     titulo: 'Tierra Infectada',
     youtubeId: 'j-BLPZPl9fM',
     imagen: '/caratula.jpg',
-    letra: `Creció la basura junto al camino
-El río se pinta de un verde podrido
-Dicen que llueven montones de plástico
-Tierra infectada, mi casa, mi cielo
+    letra: `Tierra infectada de avaricia,
+que se consume sin piedad
+Un cerdo a cargo incompetente,
+que asesina sin mediar
 
-Tierra infectada, ya no respira
-Tierra infectada, y nadie la lava
-Seguimos pisando lo que quedó
-De un pueblo que un día fue algo mejor`,
+Estado muerto desangrado,
+muertos los niños, muertos tus hermanos
+Asesinan y violan mujeres,
+pueblo roto sumido en guerra
+
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh
+
+Quiero destruir una tanqueta
+a los del ESMAD darles en la geta
+Quiero prender al presidente
+y que se hunda con toda su gente
+
+Quiero destruir una tanqueta
+a los del ESMAD darles en la geta
+Quiero prender al presidente
+y que se hunda con toda su gente
+
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh
+
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh
+Tierra infectada
+Oh oh oh`,
   },
   {
     numero: '04',
     titulo: 'Vomitrón',
     youtubeId: 'L39gV8wl6sA',
     imagen: '/caratula.jpg',
-    letra: `Comí en el puesto de la esquina
-Y ya lo estoy pagando, ya lo estoy pagando
-Cinco pesos el chori triste
-Y una noche entera en el baño
+    letra: `En urgencias yo me encuentro
+pobres cerdos, no hay acuerdo
+Tanta espera e' mala gana
+al que atienden vale nada
 
-¡Vomitrón! ¡Vomitrón!
-El hit del verano en Los Tejas
-¡Vomitrón! ¡Vomitrón!
-Que vuelva lo que comí, vieja`,
+Escuche un sonido raro
+sucio, putrido y amargado
+Grita grande como un cerdo
+huele y hasta sabe eso
+
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!
+
+Con las horas no descansa
+tiene manchada su bata
+Grandes marcas, verdes oscuras
+da mas asco su presencia
+
+El paciente está perdido
+solo escucho su rugido
+Aire el pobre lleva acuestas
+muerto en vomito se queda
+
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!
+¡Vomitrón, vomitrón!`,
   },
   {
     numero: '05',
     titulo: 'Chica Ruda, Puerca',
     youtubeId: 'Ugg3f4N2j1k',
     imagen: '/caratula.jpg',
-    letra: `Va por la vereda pintada de negro
-Escucha punk en un celu roto
-Chica ruda, puerca, mi chica ideal
-No le gusta bañarse ni saludar
+    letra: `Martes nuevamente ella sale de su casa
+chica ruda puerca en el trago se revuelca
+saca su botella también su papeleta
+vive siempre turra a beber nunca se niega
 
-Chica ruda, puerca (¡puerca!)
-Chica ruda, puerca (¡puerca!)
-En la plaza echa humo
-Y a mí me descontrola`,
+Lalalalalalalalalalalala
+Chirringa
+Lalalalalalalalalalalala
+Chirreta
+Lalalalalalalalalalalala
+Lalalalalalalalalalalala
+
+Martes nuevamente ella sale de su casa
+chica ruda puerca en el trago se revuelca
+saca su botella también su papeleta
+vive siempre turra a beber nunca se niega
+
+Lalalalalalalalalalalala
+Chirringa
+Lalalalalalalalalalalala
+Chirreta
+Lalalalalalalalalalalala
+Lalalalalalalalalalalala
+
+Chica ruda puerca, puerca, puerca, puerca
+Chica ruda puerca, puerca, puerca, puerca
+Chica ruda, chica ruda, chica ruda puerca`,
   },
   {
     numero: '06',
     titulo: 'Una Borrachera con Chapil',
     youtubeId: 'Phwc0XSxvAk',
     imagen: '/caratula.jpg',
-    letra: `Una borrachera con Chapil a las diez
-A las once ya estábamos en el polideportivo
-A las doce nos botaron del lugar
-Y a la una estábamos cantando peor
+    letra: `Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
 
-Una borrachera con Chapil (¡con Chapil!)
-Que no se me olvida ni muerto
-Una borrachera con Chapil
-El mejor recuerdo del barrio deserto`,
+Estoy re loco en el parque
+tomando y fumando peche
+que se acerque el que lo pegue
+tengo hierba de la verde
+
+Disculpe señor agente
+devuelvame la bareta
+disculpe señor agente
+vamos a darnos en la geta
+
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+
+Se devuelve el puto tombo
+quiere darme con su teiser
+se devuelve el puto cerdo
+caigo tieso al pavimento
+
+Me llevan a la UPJ
+me quitan hasta las botas
+me encierran con un veneco
+puto gobierno de ineptos
+
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+
+Me pasan a otra celda
+llena de ñangas aletas
+me quieren quitar la luca
+me quieren dar en la nuca
+
+Pero les roté un bareto
+y ahí si me dejaron quieto
+salgo al fin del calabozo
+me va a recoger un socio
+
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil
+Una borrachera con chapil`,
   },
 ];
 

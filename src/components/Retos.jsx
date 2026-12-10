@@ -181,6 +181,22 @@ function Retos({ reto, onClose }) {
   const codigo = esCancion ? CUPON_1 : CUPON_2;
   const nombreReto = esCancion ? 'Reto 1 · Comparte una canción' : 'Reto 2 · Comparte la web';
 
+  const dialogRef = useRef(null);
+
+  /* Abre el modal nativo usando showModal() */
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }, []);
+
+  /* Manejo de cierre cuando el usuario presiona Escape o se cierra el dialog */
+  const handleCancel = (e) => {
+    e.preventDefault();
+    if (onClose) onClose();
+  };
+
   /* Cupón desbloqueado (persistido en el navegador). */
   const [desbloqueado, setDesbloqueado] = useState(() => leerEstado(clave));
 
@@ -243,12 +259,12 @@ function Retos({ reto, onClose }) {
   };
 
   return (
-    <section
+    <dialog
+      ref={dialogRef}
       id={esCancion ? 'reto-cancion' : 'reto-web'}
       className="reto-panel"
       aria-labelledby="reto-titulo"
-      role="dialog"
-      aria-modal="false"
+      onCancel={handleCancel}
     >
       {/* Cabecera con título y botón de cerrar */}
       <div className="reto-cabecera">
@@ -326,7 +342,7 @@ function Retos({ reto, onClose }) {
       ) : (
         <Cupon codigo={codigo} reto={nombreReto} onAviso={mostrarAviso} />
       )}
-    </section>
+    </dialog>
   );
 }
 

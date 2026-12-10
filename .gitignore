@@ -30,3 +30,13 @@ yarn-error.log*
 
 /public/desmembrado.mp4
 /public/Musica/
+
+# Scripts de QA/pruebas automatizadas y sus capturas (no van al repo)
+qa-*.mjs
+qa-*.png
+inspect-*.mjs
+reto-*.png
+*.qa.png
+
+# Archivos sueltos de diagnóstico / volcados de consola
+y cupones de Los Tejas Punk*

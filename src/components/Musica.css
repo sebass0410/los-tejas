@@ -7,10 +7,13 @@
    ======================================================= */
 
 /* Panel tipo cartel punk, mismo borde irregular que las tarjetas.
-   width: 100% + max-width: 640px = mismo ancho exterior que Nosotros
-   y Shows, centrado: los bordes quedan alineados entre paneles. */
+   max-width: 640px = mismo ancho exterior que Nosotros y Shows, centrado.
+   OJO: NO se usa width: 100%. Con el box-sizing por defecto (content-box)
+   el 100% excluye padding y bordes, así que el panel se desbordaba y se
+   veía más ancho que Shows en móvil. Sin width, el ancho automático ya
+   ocupa todo el espacio disponible respetando padding y borde, igual
+   que .shows-panel. */
 .musica-panel {
-  width: 100%;
   max-width: 640px;
   margin: 0 auto 1.5rem;
   padding: 1.2rem 1rem 1.4rem;

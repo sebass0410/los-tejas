@@ -1,33 +1,57 @@
 /* =======================================================
-   REGISTRO — panel de registro / inicio de sesión
+   REGISTRO — ventana modal de registro / inicio de sesión
    (components/Registro.jsx)
-   Usa las variables de marca de :root en App.css:
+   Mismo estilo que la ventana de Retos: <dialog> centrado
+   encima de la página, fondo rayado, borde verde y esquinas
+   irregulares. Usa las variables de marca de :root en App.css:
    --negro, --negro-suave, --verde, --verde-oscuro, --amarillo,
    --rojo, --rojo-oscuro, --fuente-titulo.
    ======================================================= */
 
-/* Panel tipo cartel punk, mismo ancho que Música/Nosotros/Shows. */
+/* ===== Modal dialog: centrado encima de toda la página ===== */
 .registro-panel {
-  max-width: 640px;
-  width: 100%;
-  margin: 0 auto 2rem;
-  padding: 1.4rem 1.5rem 1.6rem;
-  background: var(--negro-suave, #141414);
-  border: 3px solid var(--verde, #22c55e);
-  border-radius: 14px;
-  box-shadow: 8px 12px 26px rgba(0, 0, 0, 0.65);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 2rem);
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1.2rem 1rem 1.4rem;
   box-sizing: border-box;
+  background-color: var(--negro);
+  background-image: repeating-linear-gradient(-45deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 5px,
+      transparent 5px,
+      transparent 12px);
+  border: 3px solid var(--verde);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.7);
+  color: var(--amarillo);
+  font-family: var(--fuente-titulo);
+  text-align: left;
   animation: registro-entrada 0.25s ease;
+  z-index: 1100;
+}
+
+/* Fondo negro semitransparente para el modal nativo dialog */
+.registro-panel::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @keyframes registro-entrada {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(14px) rotate(1deg);
   }
+
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -40,40 +64,42 @@
 }
 
 .registro-titulo {
-  margin: 0 0 0.2rem;
-  font-family: var(--fuente-titulo, inherit);
-  font-size: 1.9rem;
-  letter-spacing: 0.04em;
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--amarillo, #facc15);
-  text-shadow: 3px 3px 0 var(--rojo-oscuro, #8c120f);
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
 }
 
 .registro-cerrar {
-  font-family: var(--fuente-titulo, inherit);
-  font-size: 0.8rem;
-  letter-spacing: 0.1em;
+  font-family: var(--fuente-titulo);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--blanco, #f5f2ec);
+  color: rgba(255, 255, 255, 0.8);
   background: transparent;
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-radius: 8px;
-  padding: 0.35rem 0.8rem;
+  padding: 0.4rem 0.75rem;
   cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .registro-cerrar:hover,
 .registro-cerrar:focus-visible {
-  border-color: var(--rojo, #e52521);
-  color: var(--rojo, #e52521);
+  border-color: var(--rojo);
+  color: var(--rojo);
   outline: none;
 }
 
+/* ===== Texto de ayuda ===== */
 .registro-sub {
   margin: 0 0 1rem;
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.75);
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--blanco);
 }
 
 /* ===== Formulario ===== */
@@ -84,10 +110,10 @@
 }
 
 .registro-input {
-  font-family: var(--fuente-cuerpo, inherit);
+  font-family: var(--fuente-cuerpo);
   font-size: 1rem;
   letter-spacing: 0.03em;
-  color: var(--blanco, #f5f2ec);
+  color: var(--blanco);
   background: rgba(255, 255, 255, 0.05);
   border: 2px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
@@ -102,49 +128,132 @@
 
 .registro-input:focus,
 .registro-input:focus-visible {
-  border-color: var(--verde, #22c55e);
+  border-color: var(--verde);
   background: rgba(34, 197, 94, 0.07);
 }
 
 .registro-enviar {
   margin-top: 0.3rem;
-  font-family: var(--fuente-titulo, inherit);
-  font-size: 1rem;
-  letter-spacing: 0.12em;
+  min-height: 46px;
+  font-family: var(--fuente-titulo);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--negro, #0a0a0a);
-  background: var(--verde, #22c55e);
-  border: 2px solid var(--verde-oscuro, #128a3c);
+  color: #06240f;
+  background: var(--verde);
+  border: 2px solid var(--verde-oscuro);
   border-radius: 9px;
   padding: 0.6rem 1rem;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease, filter 0.12s ease, border-color 0.12s ease;
 }
 
-.registro-enviar:hover {
+.registro-enviar:hover,
+.registro-enviar:focus-visible {
   transform: translateY(-2px);
-  filter: brightness(1.1);
+  filter: brightness(1.08);
+  border-color: var(--amarillo);
+  outline: none;
+}
+
+/* ===== Pantalla de bienvenida (sesión confirmada) ===== */
+.registro-bienvenida {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0 0.2rem;
+  text-align: center;
+  animation: registro-entrada 0.25s ease;
+}
+
+.registro-bienvenida-sello {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 0.3rem;
+  font-family: var(--fuente-titulo);
+  font-size: 1.9rem;
+  line-height: 1;
+  color: #06240f;
+  background: var(--verde);
+  border: 3px solid var(--verde-oscuro);
+  border-radius: 50%;
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.55);
+  animation: registro-sello 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes registro-sello {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-8deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.registro-bienvenida-nombre {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  text-shadow: 2px 2px 0 var(--rojo-oscuro);
+  word-break: break-word;
+}
+
+.registro-bienvenida-texto {
+  margin: 0;
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--blanco);
+}
+
+/* Etiqueta de estado: deja claro que la sesión ya está abierta */
+.registro-bienvenida-estado {
+  margin: 0.2rem 0 0.7rem;
+  padding: 0.25rem 0.7rem;
+  font-family: var(--fuente-titulo);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--verde);
+  border: 2px dashed var(--verde);
+  border-radius: 999px;
+}
+
+.registro-bienvenida .registro-enviar {
+  width: 100%;
 }
 
 /* ===== Mensaje de error / éxito ===== */
 .registro-mensaje {
   margin: 0.8rem 0 0;
+  font-family: var(--fuente-cuerpo);
   font-size: 0.9rem;
-  color: var(--rojo, #e52521);
+  color: var(--rojo);
   border: 1px dashed rgba(229, 37, 33, 0.5);
   border-radius: 7px;
   padding: 0.5rem 0.7rem;
 }
 
 .registro-mensaje--ok {
-  color: var(--verde, #22c55e);
+  color: var(--verde);
   border-color: rgba(34, 197, 94, 0.5);
 }
 
 /* ===== Cambio de modo (registro <-> login) ===== */
 .registro-cambio {
   margin: 1rem 0 0;
-  font-size: 0.85rem;
+  font-family: var(--fuente-cuerpo);
+  font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.6);
   text-align: center;
 }
@@ -152,7 +261,7 @@
 .registro-link {
   font-family: inherit;
   font-size: inherit;
-  color: var(--amarillo, #facc15);
+  color: var(--amarillo);
   background: transparent;
   border: none;
   padding: 0;
@@ -160,6 +269,22 @@
   text-decoration: underline;
 }
 
-.registro-link:hover {
-  color: var(--rojo, #e52521);
+.registro-link:hover,
+.registro-link:focus-visible {
+  color: var(--rojo);
+  outline: none;
+}
+
+/* ===== Responsive: celular ===== */
+@media (max-width: 520px) {
+  .registro-panel {
+    width: calc(100% - 1.5rem);
+    max-width: none;
+    max-height: 92vh;
+    padding: 1rem 0.9rem 1.1rem;
+  }
+
+  .registro-titulo {
+    font-size: 1.15rem;
+  }
 }

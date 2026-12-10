@@ -12,87 +12,36 @@ import './Tienda.css';
    este panel.
    ============================================================ */
 
-/* Listado de productos. precio en pesos (número). stock: cuántas
-   unidades quedan. Para actualizar el catálogo basta editar este array. */
-/* Todas las imágenes viven en public/tienda/ (ruta desde /tienda/...).
-   Para sumar productos: agregar una entrada acá + soltar la imagen en esa carpeta. */
-export const PRODUCTOS = [
-  {
-    id: 'p1',
-    nombre: 'Camiseta "Chica Ruda"',
-    precio: 4500,
-    stock: 12,
-    imagen: '/tienda/Camiseta-hombre-chicaruda.png',
-    talles: ['S', 'M', 'L', 'XL'],
-  },
-  {
-    id: 'p2',
-    nombre: 'Camiseta "Los Tejas"',
-    precio: 4500,
-    stock: 10,
-    imagen: '/tienda/Camiseta-hombre-lostejas.png',
-    talles: ['S', 'M', 'L', 'XL'],
-  },
-  {
-    id: 'p3',
-    nombre: 'Camiseta "Vomitron"',
-    precio: 4500,
-    stock: 8,
-    imagen: '/tienda/Camiseta-hombre-vomitron.png',
-    talles: ['S', 'M', 'L', 'XL'],
-  },
-  {
-    id: 'p4',
-    nombre: 'Crop top "Chica Ruda"',
-    precio: 3800,
-    stock: 6,
-    imagen: '/tienda/Croptop-chicaruda.png',
-    talles: ['S', 'M', 'L'],
-  },
-  {
-    id: 'p5',
-    nombre: 'Crop top "Los Tejas"',
-    precio: 3800,
-    stock: 6,
-    imagen: '/tienda/Croptop-lostejas.png',
-    talles: ['S', 'M', 'L'],
-  },
-  {
-    id: 'p6',
-    nombre: 'Crop top "Vomitron"',
-    precio: 3800,
-    stock: 5,
-    imagen: '/tienda/Croptop-vomitron.png',
-    talles: ['S', 'M', 'L'],
-  },
-  {
-    id: 'p7',
-    nombre: 'Pin "Los Tejas Punk"',
-    precio: 600,
-    stock: 30,
-    imagen: '/tienda/Pin-lostejaspunk1.png',
-  },
-  {
-    id: 'p8',
-    nombre: 'Pin "Perro Sucio"',
-    precio: 600,
-    stock: 25,
-    imagen: '/tienda/Pin-perrosucio2.png',
-  },
-];
+/* ===== CATÁLOGO =====
+   Los productos, precios (COP) y stock por variante viven en
+   src/datos/catalogo.js (espejo del catálogo canónico del servidor).
+   Aquí solo se importan. Para cambiar precios, stock o talles, editar
+   ese archivo y su gemelo api/_lib/catalogo.js. */
+import {
+  PREVENTA,
+  PRODUCTOS,
+  formatearPrecio,
+  stockTotal,
+  buscarVariante,
+} from '../datos/catalogo';
 
-/* Formatea el precio: 4500 -> "$4.500" */
-function formatearPrecio(n) {
-  return `$${n.toLocaleString('es-AR')}`;
-}
+/* Se reexportan para quien ya importaba PREVENTA/PRODUCTOS desde aquí. */
+export { PREVENTA, PRODUCTOS };
 
 function Tienda({ onClose, carrito, agregarAlCarrito }) {
   /* Talle elegido por producto (solo para los que tienen talles).
-     clave = id del producto, valor = talle ('M' por defecto). */
+     clave = id del producto, valor = talle elegido. Se preselecciona el
+     primer talle CON stock; si todos están agotados se deja vacío (null)
+     para que el botón muestre "Agotado" y no se venda algo inexistente. */
   const [talles, setTalles] = useState(() => {
     const inicial = {};
     PRODUCTOS.forEach((p) => {
-      if (p.talles) inicial[p.id] = p.talles[0];
+      if (p.talles && p.talles.length) {
+        const conStock = p.talles.find((t) =>
+          p.variantes.some((v) => v.talle === t && v.stock > 0)
+        );
+        inicial[p.id] = conStock || null;
+      }
     });
     return inicial;
   });
@@ -129,6 +78,14 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
         Merch hecho a mano en el barrio. Tocá “Agregar” y lo mandamos directo al carrito 🛒
       </p>
 
+      {/* Aviso general de preventa: se ve al abrir el panel */}
+      {PREVENTA && (
+        <p className="tienda-preventa-aviso">
+          🔥 Todo el merch está en PREVENTA: reservá el tuyo y te avisamos en cuanto esté listo
+          para entregar. El pago se coordina al confirmar la reserva.
+        </p>
+      )}
+
       {/* Barrita del carrito dentro del panel: cuántas unidades + ver detalle */}
       <div className="tienda-carrito-barra">
         <span>
@@ -155,7 +112,7 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
             <>
               <ul className="tienda-carrito-lista">
                 {carrito.map((item) => (
-                  <li key={`${item.id}-${item.talle || 'u'}`}>
+                  <li key={item.varianteId || `${item.id}-${item.talle || 'u'}`}>
                     <span className="tienda-carrito-nombre">
                       {item.cantidad}× {item.nombre}
                       {item.talle ? ` (talle ${item.talle})` : ''}
@@ -169,8 +126,15 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
               <p className="tienda-carrito-total">
                 Total: <strong>{formatearPrecio(total)}</strong>
               </p>
+              {carrito.some((item) => item.preventa) && (
+                <p className="tienda-carrito-preventa">
+                  ⚠ Pedido de preventa: se paga al confirmar la entrega.
+                </p>
+              )}
               <button type="button" className="tienda-comprar" onClick={onClose}>
-                Finalizar compra (¡pronto!)
+                {carrito.some((item) => item.preventa)
+                  ? 'Confirmar reserva (¡pronto!)'
+                  : 'Finalizar compra (¡pronto!)'}
               </button>
             </>
           )}
@@ -179,31 +143,59 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
 
       {/* Grilla de productos */}
       <div className="tienda-grilla">
-        {PRODUCTOS.map(({ id, nombre, precio, stock, imagen, talles: tallesProducto }) => {
-          const agotado = stock === 0;
+        {PRODUCTOS.map(({ id, nombre, precio, imagen, talles: tallesProducto, variantes, preventa }) => {
+          /* En preventa se puede reservar aunque el stock sea 0: justamente
+             se produce después. Solo se bloquea cuando se agotó la venta normal. */
+          const enPreventa = Boolean(PREVENTA || preventa);
+          /* En venta normal, un producto sin stock no se puede pedir. En
+             preventa solo se bloquea SI YA SE AGOTÓ LA PREVENTA (stock 0),
+             para no vender unidades que no existen en el inventario. */
+          const agotado = stockTotal({ variantes }) === 0 && !enPreventa;
+          /* Disponibilidad del talle elegido (el carrito descuenta por variante). */
+          const talleElegido = tallesProducto && tallesProducto.length ? talles[id] : null;
+          const varianteElegida = talleElegido
+            ? buscarVariante({ variantes }, `${id}-${talleElegido}`)
+            : variantes.find((v) => !v.talle);
+          /* Exige talle elegido y con stock disponible (el mismo criterio que
+             usa el servidor al reservar). Evita que el botón venda un talle
+             agotado: el backend lo rechazaría con 409. */
+          const sinTalleDisponible = Boolean(
+            !varianteElegida || !(varianteElegida.stock > 0)
+          );
           return (
             <article key={id} className={agotado ? 'tienda-card tienda-card--agotado' : 'tienda-card'}>
               <img className="tienda-card-img" src={imagen} alt={nombre} loading="lazy" />
+
+              {/* Sello de preventa: cinta roja en la esquina de la tarjeta */}
+              {enPreventa && <span className="tienda-preventa">Preventa</span>}
+
               <h3 className="tienda-card-nombre">{nombre}</h3>
 
               {/* Selector de talle (solo productos con talles) */}
-              {tallesProducto && (
+              {tallesProducto && tallesProducto.length > 0 && (
                 <div className="tienda-talles" role="group" aria-label={`Talle de ${nombre}`}>
-                  {tallesProducto.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      className={[
-                        'tienda-talle',
-                        talles[id] === t ? 'tienda-talle--activo' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={() => elegirTalle(id, t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
+                  {tallesProducto.map((t) => {
+                    const v = buscarVariante({ variantes }, `${id}-${t}`);
+                    /* En preventa el talle se marca agotado solo si no queda
+                       inventario (ya se vendió la preventa de ese talle). */
+                    const sinStock = !(v?.stock > 0);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        className={[
+                          'tienda-talle',
+                          talles[id] === t ? 'tienda-talle--activo' : '',
+                          sinStock ? 'tienda-talle--agotado' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onClick={() => elegirTalle(id, t)}
+                      >
+                        {t}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
 
@@ -211,11 +203,24 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
 
               <button
                 type="button"
-                className="tienda-agregar"
-                disabled={agotado}
-                onClick={() => agregarAlCarrito({ id, nombre, precio, talle: tallesProducto ? talles[id] : undefined })}
+                className={enPreventa ? 'tienda-agregar tienda-agregar--preventa' : 'tienda-agregar'}
+                disabled={agotado || sinTalleDisponible}
+                onClick={() =>
+                  agregarAlCarrito({
+                    id,
+                    nombre,
+                    precio,
+                    varianteId: `${id}-${talleElegido || 'u'}`,
+                    talle: talleElegido || undefined,
+                    preventa: enPreventa,
+                  })
+                }
               >
-                {agotado ? 'Agotado' : 'Agregar al carrito'}
+                {agotado || sinTalleDisponible
+                  ? 'Agotado'
+                  : enPreventa
+                  ? 'Reservar'
+                  : 'Agregar al carrito'}
               </button>
             </article>
           );

@@ -10,7 +10,8 @@
 .notificaciones {
   position: relative;
   display: inline-flex;
-  z-index: 1200; /* por encima del hero, igual que el hamburguesa */
+  z-index: 1200;
+  /* por encima del hero, igual que el hamburguesa */
 }
 
 /* El botón reutiliza .icon-btn de App.css (mismo tamaño y hover). */
@@ -37,10 +38,12 @@
 }
 
 @keyframes noti-late {
+
   0%,
   100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.15);
   }
@@ -50,7 +53,8 @@
 .notificaciones-panel {
   position: absolute;
   top: calc(100% + 8px);
-  right: 0; /* vive a la derecha de la barra, se abre hacia la izquierda */
+  right: 0;
+  /* vive a la derecha de la barra, se abre hacia la izquierda */
   z-index: 1200;
   min-width: 230px;
   max-width: 290px;
@@ -70,6 +74,7 @@
     opacity: 0;
     transform: translateY(-8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -121,13 +126,16 @@
 }
 
 .noti-punto--foro {
-  background: var(--verde, #22c55e); /* respuesta en el foro */
+  background: var(--verde, #22c55e);
+  /* respuesta en el foro */
 }
 
 .noti-punto--pago {
-  background: var(--amarillo, #facc15); /* pendiente por pagar */
+  background: var(--amarillo, #facc15);
+  /* pendiente por pagar */
 }
 
 .noti-punto--registro {
-  background: var(--rojo, #e52521); /* falta registrarse */
+  background: var(--rojo, #e52521);
+  /* falta registrarse */
 }

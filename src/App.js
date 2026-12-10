@@ -1,5 +1,5 @@
 import './App.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BarraDeTarjetas from './components/BarraDeTarjetas';
 import CarruselPortadas from './components/CarruselPortadas';
 import Videos from './components/Videos';
@@ -15,7 +15,7 @@ import Hamburguesa from './components/Hamburguesa';
 import Notificaciones from './components/Notificaciones';
 import Registro from './components/Registro';
 import Retos from './components/Retos';
-import { CLAVE_SESION } from './components/Hamburguesa';
+import { CLAVE_SESION, leerApodo } from './components/Hamburguesa';
 import BotonCanal from './components/BotonCanal';
 import Advertencia, { CLAVE_MEMORIA } from './components/Advertencia';
 import { MiniPlayer } from './components/Musica';
@@ -83,7 +83,42 @@ function App() {
     }
   });
 
-  const marcarSesionActiva = () => setSesion(true);
+  /* Apodo de la cuenta activa. Se guarda ACÁ porque Hamburguesa borra la
+     clave del apodo al cerrar sesión: así App todavía sabe a quién despedir. */
+  const [apodoSesion, setApodoSesion] = useState(() => (leerApodo() || ''));
+
+  const marcarSesionActiva = (nombre) => {
+    setSesion(true);
+    setApodoSesion(nombre || leerApodo() || '');
+  };
+
+  /* ===== AVISO DE CIERRE DE SESIÓN =====
+     Al pulsar "Cerrar sesión" en el menú se muestra un cartel flotante
+     que confirma que la sesión terminó. Se borra solo a los segundos. */
+  const [avisoSesion, setAvisoSesion] = useState(null);
+
+  useEffect(() => {
+    if (!avisoSesion) return undefined;
+    const timer = window.setTimeout(() => setAvisoSesion(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [avisoSesion]);
+
+  /* Cierre de sesión desde el menú: App deja de considerar la sesión activa
+     (la marca de localStorage la borra el propio Hamburguesa) y confirma
+     al usuario que ya salió de su cuenta. */
+  const cerrarSesion = (nombre) => {
+    /* Hamburguesa pasa el apodo como argumento (lo lee de localStorage antes
+       de borrar la clave). Si no llegara, se usa la copia en el estado. */
+    let apodo = nombre || apodoSesion || '';
+    if (!apodo) apodo = leerApodo() || '';
+    setSesion(false);
+    setAvisoSesion(
+      apodo
+        ? `Cerraste sesión. ¡Hasta la próxima, ${apodo}!`
+        : 'Cerraste sesión correctamente.'
+    );
+    setApodoSesion('');
+  };
 
   /* Advertencia +18: pantalla de prevención (drogas, violencia, exceso)
      que se muestra ANTES de la página. Solo se pregunta la primera vez:
@@ -147,11 +182,14 @@ function App() {
         {/* Menú hamburguesa: ☰ + desplegable (Inicio, Retos, sesión).
             Iniciar/Registrarse abren el panel de Registro. */}
         <Hamburguesa
+          key={sesion ? 'sesion-si' : 'sesion-no'}
+          sesion={sesion}
           onInicio={() => setSeccionAbierta('')}
           onReto1={() => setSeccionAbierta('reto-cancion')}
           onReto2={() => setSeccionAbierta('reto-web')}
-          onIniciarSesion={() => setSeccionAbierta('registro')}
+          onIniciarSesion={() => setSeccionAbierta('login')}
           onRegistrarse={() => setSeccionAbierta('registro')}
+          onCerrarSesion={cerrarSesion}
         />
         <CarruselLogos />
         {/* Campana de notificaciones: respuestas del foro, pagos
@@ -241,9 +279,11 @@ function App() {
             <Contactos onClose={() => setSeccionAbierta('')} />
           )}
 
-          {/* Panel de Registro/Login: crear cuenta o entrar para comprar. */}
-          {seccionAbierta === 'registro' && (
+          {/* Ventana de Registro/Login: se abre como modal (igual que los
+              retos) para crear cuenta o entrar antes de comprar. */}
+          {(seccionAbierta === 'registro' || seccionAbierta === 'login') && (
             <Registro
+              modoInicial={seccionAbierta === 'login' ? 'login' : 'registro'}
               onClose={() => setSeccionAbierta('')}
               alIniciarSesion={marcarSesionActiva}
             />
@@ -281,6 +321,25 @@ function App() {
       {/* Botón flotante del canal de WhatsApp: siempre visible en la
           esquina inferior izquierda, fuera de todos los paneles. */}
       <BotonCanal />
+
+      {/* Aviso de cierre de sesión: cartel flotante que confirma que la
+          cuenta se cerró. Se borra solo a los 3,5 segundos o con ✕. */}
+      {avisoSesion && (
+        <div className="aviso-sesion" role="status" aria-live="polite">
+          <span className="aviso-sesion-icono" aria-hidden="true">
+            ✓
+          </span>
+          <p className="aviso-sesion-texto">{avisoSesion}</p>
+          <button
+            type="button"
+            className="aviso-sesion-cerrar"
+            aria-label="Cerrar aviso"
+            onClick={() => setAvisoSesion(null)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,11 +6,16 @@
    --rojo, --rojo-oscuro, --fuente-titulo.
    ======================================================= */
 
-/* ===== Panel: mismo ancho que las demás secciones ===== */
+/* ===== Modal dialog: centrado encima de toda la página ===== */
 .reto-panel {
-  width: 100%;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 2rem);
   max-width: 640px;
-  margin: 0 auto 1.5rem;
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 1.2rem 1rem 1.4rem;
   box-sizing: border-box;
   background-color: var(--negro);
@@ -25,6 +30,14 @@
   color: var(--amarillo);
   font-family: var(--fuente-titulo);
   animation: reto-entrada 0.25s ease;
+  z-index: 1100;
+}
+
+/* Fondo negro semitransparente para el modal nativo dialog */
+.reto-panel::backdrop {
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 @keyframes reto-entrada {
@@ -403,9 +416,9 @@
 /* ===== Responsive: celular ===== */
 @media (max-width: 520px) {
   .reto-panel {
-    margin: 0 1rem 1.5rem;
+    width: calc(100% - 1.5rem);
     max-width: none;
-    width: auto;
+    max-height: 92vh;
     padding: 1rem 0.9rem 1.1rem;
   }
 

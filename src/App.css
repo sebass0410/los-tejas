@@ -249,6 +249,31 @@
     margin-bottom: 2.5rem;
   }
 
+  /* Todos los paneles (Música, Nosotros, Shows, Foro, Tienda, Contactos)
+     comparten fila y ANCHO en escritorio: ocupan TODO el ancho del
+     contenido, igual que la fila de tarjetas de accesos (844px con
+     --contenido-max: 900px). Así ningún panel se ve más chico que otro
+     ni más angosto que el resto de la página.
+     Se usa `.hero > .panel` (más específico) porque los CSS de cada
+     componente se cargan DESPUÉS de este archivo: con la misma
+     especificidad ganaban ellos y dejaban `max-width: 640px`.
+     Y `margin: 0` es clave: el `margin: 0 auto` de cada panel desactiva
+     el estiramiento del ítem de grid y lo encoge al ancho de su contenido
+     (por eso Foro medía 410px frente a los 640 de Nosotros). */
+  .hero > .musica-panel,
+  .hero > .nosotros-panel,
+  .hero > .shows-panel,
+  .hero > .foro-panel,
+  .hero > .tienda-panel,
+  .hero > .contactos-panel {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0;
+  }
+
   /* Portada: ocupa la primera fila a lo ancho y es la pieza más grande
      del hero (grid-column: 1 / -1 por si el hero recupera columnas). */
   .portadas {
@@ -265,47 +290,7 @@
     grid-row: 2;
   }
 
-  /* Panel de Música: tercera fila, entre la barra de tarjetas y el video.
-     Sin fila asignada la grilla lo mandaba al final (debajo del video).
-     max-width: none hace que el panel sea proporcional: crece igual que
-     las tarjetas hasta el ancho del contenido. */
-  .musica-panel {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: none;
-    margin-bottom: 0;
-  }
 
-  /* Panel de Nosotros: misma fila 3 que Música (nunca se muestran a la
-     vez), con el mismo ancho proporcional. */
-  .nosotros-panel {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: none;
-    margin-bottom: 0;
-  }
-
-  /* Panel de Foro: misma fila 3, mismo ancho proporcional. */
-  .foro-panel {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: none;
-    margin-bottom: 0;
-  }
-  /* Panel de Tienda: misma fila 3, mismo ancho proporcional. */
-  .tienda-panel {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: none;
-    margin-bottom: 0;
-  }
-  /* Panel de Contactos: misma fila 3, mismo ancho proporcional. */
-  .contactos-panel {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: none;
-    margin-bottom: 0;
-  }
 
     /* Video: cuarta fila.Substring(2), debajo del panel de Música. */
   .videos {
@@ -322,5 +307,110 @@
   .main-content {
     padding-left: 1.75rem;
     padding-right: 1.75rem;
+  }
+}
+
+/* ===== Aviso de cierre de sesión =====
+   Cartel flotante abajo al centro que confirma que la cuenta se cerró.
+   Vive fuera de los paneles (lo monta App.js) para que se vea igual
+   con cualquier sección abierta. */
+.aviso-sesion {
+  position: fixed;
+  left: 50%;
+  bottom: 1.1rem;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.65rem 0.75rem 0.65rem 0.85rem;
+  background: var(--negro-suave);
+  border: 3px solid var(--verde);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7);
+  animation: aviso-sesion-entrada 0.25s ease;
+}
+
+@keyframes aviso-sesion-entrada {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.aviso-sesion-icono {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-family: var(--fuente-titulo);
+  font-size: 0.9rem;
+  line-height: 1;
+  color: #06240f;
+  background: var(--verde);
+  border-radius: 50%;
+}
+
+.aviso-sesion-texto {
+  margin: 0;
+  font-family: var(--fuente-cuerpo);
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--blanco);
+}
+
+.aviso-sesion-cerrar {
+  flex: 0 0 auto;
+  font-family: var(--fuente-titulo);
+  font-size: 0.8rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.75);
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 7px;
+  padding: 0.3rem 0.45rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.aviso-sesion-cerrar:hover,
+.aviso-sesion-cerrar:focus-visible {
+  border-color: var(--rojo);
+  color: var(--rojo);
+  outline: none;
+}
+
+/* En celular el cartel ocupa el ancho disponible sin salirse del marco. */
+@media (max-width: 520px) {
+  .aviso-sesion {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.9rem;
+    width: auto;
+    max-width: none;
+    transform: none;
+    animation-name: aviso-sesion-entrada-movil;
+  }
+}
+
+@keyframes aviso-sesion-entrada-movil {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

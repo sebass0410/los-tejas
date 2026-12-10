@@ -1,21 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './Registro.css';
-import { CLAVE_SESION } from './Hamburguesa';
+import { CLAVE_SESION, CLAVE_APODO } from './Hamburguesa';
 
 /* ============================================================
-   Registro — panel de registro e inicio de sesión de usuarios.
+   Registro — ventana de registro e inicio de sesión de usuarios.
    ------------------------------------------------------------
    Se abre desde el menú hamburguesa (opciones "Registrarse" e
-   "Iniciar sesión"). Sin backend por ahora: los usuarios se
-   guardan en localStorage (clave CLAVE_USUARIOS) y la sesión
-   activa en CLAVE_SESION (la misma que usa el hamburguesa).
-   Cuando haya servidor, se reemplaza guardar/validar por la
-   llamada a la API: el resto del flujo queda igual.
+   "Iniciar sesión") como un <dialog> modal, igual que los Retos:
+   aparece centrada encima de la página, con fondo oscurecido y se
+   cierra con "✕ Volver" o con Escape.
+
+   La prop `modoInicial` decide qué formulario se ve primero:
+   'registro' (crear cuenta) o 'login' (entrar).
+
+   Al terminar con éxito (cuenta creada o sesión iniciada) el modal no se
+   cierra de golpe: muestra una pantalla de bienvenida que confirma que la
+   sesión quedó activa. Así el usuario siempre sabe en qué estado está.
+
+   Sin backend por ahora: los usuarios se guardan en localStorage
+   (clave CLAVE_USUARIOS) y la sesión activa en CLAVE_SESION (la
+   misma que usa el hamburguesa). Cuando haya servidor, se reemplaza
+   guardar/validar por la llamada a la API: el resto del flujo queda igual.
    ============================================================ */
 
 /* Clave de localStorage para la lista de usuarios.
    CLAVE_SESION (sesión activa) es compartida con Hamburguesa. */
 export const CLAVE_USUARIOS = 'lostejas-usuarios';
+
+/* Guarda (o borra, con '') el apodo del usuario con sesión abierta. */
+function guardarApodo(nombre) {
+  try {
+    if (nombre) localStorage.setItem(CLAVE_APODO, nombre);
+    else localStorage.removeItem(CLAVE_APODO);
+  } catch (e) {
+    /* Sin localStorage el apodo no se recuerda: no pasa nada. */
+  }
+}
 
 /* Lee la lista de usuarios guardados (array de {nombre, correo, clave}). */
 function leerUsuarios() {
@@ -38,9 +58,9 @@ function guardarUsuarios(lista) {
 /* Nota: sin backend la clave queda en texto plano en el navegador.
    Es válido para una demo local; en producción, hashear en servidor. */
 
-function Registro({ onClose, alIniciarSesion }) {
+function Registro({ modoInicial = 'registro', onClose, alIniciarSesion }) {
   /* Modo del panel: 'registro' (crear cuenta) o 'login' (entrar). */
-  const [modo, setModo] = useState('registro');
+  const [modo, setModo] = useState(modoInicial);
 
   /* Campos del formulario. */
   const [nombre, setNombre] = useState('');
@@ -50,6 +70,27 @@ function Registro({ onClose, alIniciarSesion }) {
 
   /* Mensaje de error / éxito para el usuario. */
   const [mensaje, setMensaje] = useState(null);
+
+  /* Datos de la pantalla de bienvenida. Mientras `bienvenida` sea null
+     se ve el formulario; cuando tiene valor, el modal confirma la sesión:
+     { titulo, nombre, texto }. */
+  const [bienvenida, setBienvenida] = useState(null);
+
+  /* Modal nativo: se abre con showModal() al montar. */
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }, []);
+
+  /* Cierre con Escape (o al cerrar el dialog): avisa a App. */
+  const handleCancel = (e) => {
+    e.preventDefault();
+    if (onClose) onClose();
+  };
 
   const cambiarModo = (nuevo) => {
     setModo(nuevo);
@@ -90,8 +131,14 @@ function Registro({ onClose, alIniciarSesion }) {
     } catch (err) {
       /* Sin localStorage seguimos igual. */
     }
-    setMensaje({ tipo: 'ok', texto: `¡Bienvenido a la banda, ${nombre.trim()}! Cuenta creada.` });
+    guardarApodo(nombre.trim());
     if (alIniciarSesion) alIniciarSesion(nombre.trim());
+    /* Cuenta creada: el modal confirma la sesión antes de cerrarse. */
+    setBienvenida({
+      titulo: '¡Cuenta creada!',
+      nombre: nombre.trim(),
+      texto: 'Ya tenés la sesión iniciada: podés comprar merch y participar del foro.',
+    });
   };
 
   /* ===== LOGIN: valida contra los usuarios guardados. ===== */
@@ -114,138 +161,164 @@ function Registro({ onClose, alIniciarSesion }) {
     } catch (err) {
       /* Sin localStorage seguimos igual. */
     }
-    setMensaje({ tipo: 'ok', texto: `¡De vuelta por acá, ${usuario.nombre}!` });
+    guardarApodo(usuario.nombre);
     if (alIniciarSesion) alIniciarSesion(usuario.nombre);
+    /* Sesión iniciada: el modal confirma la sesión antes de cerrarse. */
+    setBienvenida({
+      titulo: '¡Bienvenido de vuelta!',
+      nombre: usuario.nombre,
+      texto: 'Tu sesión está activa. Ya podés completar tus compras y responder en el foro.',
+    });
   };
 
   return (
-    <section
+    <dialog
+      ref={dialogRef}
       id="registro"
       className="registro-panel"
       aria-labelledby="registro-titulo"
-      role="dialog"
-      aria-modal="false"
+      onCancel={handleCancel}
     >
       {/* Cabecera con título y botón volver */}
       <div className="registro-cabecera">
         <h2 id="registro-titulo" className="registro-titulo">
-          {modo === 'registro' ? 'Registrarse' : 'Iniciar sesión'}
+          {bienvenida
+            ? bienvenida.titulo
+            : modo === 'registro'
+            ? 'Registrarse'
+            : 'Iniciar sesión'}
         </h2>
         <button type="button" className="registro-cerrar" onClick={onClose}>
           ✕ Volver
         </button>
       </div>
 
-      <p className="registro-sub">
-        {modo === 'registro'
-          ? 'Creá tu cuenta para comprar merch y participar del foro.'
-          : 'Entrá con tu correo y clave para completar tus compras.'}
-      </p>
-
-      {/* ===== Formulario de REGISTRO ===== */}
-      {modo === 'registro' && (
-        <form className="registro-form" onSubmit={registrar}>
-          <input
-            type="text"
-            className="registro-input"
-            placeholder="Tu nombre o apodo"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            maxLength={30}
-            required
-          />
-          <input
-            type="email"
-            className="registro-input"
-            placeholder="Correo electrónico"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            required
-          />
-          <input
-            type="password"
-            className="registro-input"
-            placeholder="Clave (mínimo 4 caracteres)"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            minLength={4}
-            required
-          />
-          <input
-            type="password"
-            className="registro-input"
-            placeholder="Repetí la clave"
-            value={clave2}
-            onChange={(e) => setClave2(e.target.value)}
-            minLength={4}
-            required
-          />
-          <button type="submit" className="registro-enviar">
-            Crear cuenta
+      {/* ===== Pantalla de bienvenida: confirma que la sesión está activa ===== */}
+      {bienvenida && (
+        <div className="registro-bienvenida" role="status" aria-live="polite">
+          <span className="registro-bienvenida-sello" aria-hidden="true">✓</span>
+          <p className="registro-bienvenida-nombre">{bienvenida.nombre}</p>
+          <p className="registro-bienvenida-texto">{bienvenida.texto}</p>
+          <p className="registro-bienvenida-estado">Sesión iniciada</p>
+          <button type="button" className="registro-enviar" onClick={onClose}>
+            Listo
           </button>
-        </form>
+        </div>
       )}
 
-      {/* ===== Formulario de LOGIN ===== */}
-      {modo === 'login' && (
-        <form className="registro-form" onSubmit={entrar}>
-          <input
-            type="email"
-            className="registro-input"
-            placeholder="Correo electrónico"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            required
-          />
-          <input
-            type="password"
-            className="registro-input"
-            placeholder="Clave"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            required
-          />
-          <button type="submit" className="registro-enviar">
-            Entrar
-          </button>
-        </form>
-      )}
+      {!bienvenida && (
+        <>
+          <p className="registro-sub">
+            {modo === 'registro'
+              ? 'Creá tu cuenta para comprar merch y participar del foro.'
+              : 'Entrá con tu correo y clave para completar tus compras.'}
+          </p>
 
-      {/* Mensaje de error o éxito */}
-      {mensaje && (
-        <p
-          className={
-            mensaje.tipo === 'ok' ? 'registro-mensaje registro-mensaje--ok' : 'registro-mensaje'
-          }
-          role="status"
-        >
-          {mensaje.texto}
-        </p>
-      )}
+          {/* ===== Formulario de REGISTRO ===== */}
+          {modo === 'registro' && (
+            <form className="registro-form" onSubmit={registrar}>
+              <input
+                type="text"
+                className="registro-input"
+                placeholder="Tu nombre o apodo"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                maxLength={30}
+                required
+              />
+              <input
+                type="email"
+                className="registro-input"
+                placeholder="Correo electrónico"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                required
+              />
+              <input
+                type="password"
+                className="registro-input"
+                placeholder="Clave (mínimo 4 caracteres)"
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                minLength={4}
+                required
+              />
+              <input
+                type="password"
+                className="registro-input"
+                placeholder="Repetí la clave"
+                value={clave2}
+                onChange={(e) => setClave2(e.target.value)}
+                minLength={4}
+                required
+              />
+              <button type="submit" className="registro-enviar">
+                Crear cuenta
+              </button>
+            </form>
+          )}
 
-      {/* Cambio de modo: registro <-> login */}
-      <p className="registro-cambio">
-        {modo === 'registro' ? (
-          <>
-            ¿Ya tenés cuenta?{' '}
-            <button type="button" className="registro-link" onClick={() => cambiarModo('login')}>
-              Iniciá sesión
-            </button>
-          </>
-        ) : (
-          <>
-            ¿No tenés cuenta?{' '}
-            <button
-              type="button"
-              className="registro-link"
-              onClick={() => cambiarModo('registro')}
-            >
-              Registrate
-            </button>
-          </>
-        )}
-      </p>
-    </section>
+          {/* ===== Formulario de LOGIN ===== */}
+          {modo === 'login' && (
+            <form className="registro-form" onSubmit={entrar}>
+              <input
+                type="email"
+                className="registro-input"
+                placeholder="Correo electrónico"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                required
+              />
+              <input
+                type="password"
+                className="registro-input"
+                placeholder="Clave"
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                required
+              />
+              <button type="submit" className="registro-enviar">
+                Entrar
+              </button>
+            </form>
+          )}
+
+          {/* Mensaje de error */}
+          {mensaje && (
+            <p className="registro-mensaje" role="status">
+              {mensaje.texto}
+            </p>
+          )}
+
+              {/* Cambio de modo: registro <-> login */}
+              <p className="registro-cambio">
+            {modo === 'registro' ? (
+              <>
+                ¿Ya tenés cuenta?{' '}
+                <button
+                  type="button"
+                  className="registro-link"
+                  onClick={() => cambiarModo('login')}
+                >
+                  Iniciá sesión
+                </button>
+              </>
+            ) : (
+              <>
+                ¿No tenés cuenta?{' '}
+                <button
+                  type="button"
+                  className="registro-link"
+                  onClick={() => cambiarModo('registro')}
+                >
+                  Registrate
+                </button>
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </dialog>
   );
 }
 

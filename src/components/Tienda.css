@@ -187,6 +187,7 @@
 }
 
 .tienda-card {
+  position: relative; /* ancla el sello PREVENTA en la esquina */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -247,6 +248,17 @@
   border-color: var(--verde);
 }
 
+/* Talle sin stock (solo en venta normal; en preventa no se marca).
+   Se tacha para indicar que no se puede elegir, sin quitar la opción. */
+.tienda-talle--agotado {
+  color: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.2);
+  background-color: transparent;
+  text-decoration: line-through;
+  text-decoration-color: var(--rojo);
+  opacity: 0.7;
+}
+
 .tienda-card-precio {
   margin: 0;
   font-size: 1rem;
@@ -280,4 +292,81 @@
   cursor: not-allowed;
   background-color: var(--gris, #666);
   color: var(--negro-suave);
+}
+
+/* ===== PREVENTA ===== */
+/* Aviso que se muestra al inicio del panel cuando todo está en preventa. */
+.tienda-preventa-aviso {
+  margin: 0 0 0.9rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  letter-spacing: 0.5px;
+  color: var(--amarillo);
+  background-color: rgba(229, 37, 33, 0.12);
+  border: 2px dashed var(--rojo);
+  border-radius: 10px;
+  text-align: center;
+}
+
+/* Sello de esquina en cada tarjeta: cinta roja inclinada con letra punk. */
+.tienda-preventa {
+  position: absolute;
+  top: 0.55rem;
+  left: -0.15rem;
+  z-index: 2;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--fuente-titulo);
+  font-size: 0.62rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--blanco);
+  background-color: var(--rojo);
+  border: 1.5px solid var(--amarillo);
+  border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.7);
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+/* Botón de reserva: mismo estilo, pero en rojo para distinguirlo de la
+   venta normal y con un latido suave que invita a reservar. */
+.tienda-agregar--preventa {
+  background-color: var(--rojo);
+  color: var(--blanco);
+  animation: preventa-late 1.6s ease-in-out infinite;
+}
+
+.tienda-agregar--preventa:hover:not(:disabled),
+.tienda-agregar--preventa:focus-visible {
+  background-color: var(--amarillo);
+  color: var(--negro);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.8);
+  animation: none;
+}
+
+@keyframes preventa-late {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(229, 37, 33, 0);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(229, 37, 33, 0.7);
+  }
+}
+
+/* Nota bajo el total del carrito cuando el pedido es de preventa. */
+.tienda-carrito-preventa {
+  margin: 0.2rem 0 0.4rem;
+  font-size: 0.74rem;
+  letter-spacing: 0.5px;
+  color: var(--amarillo);
+  text-align: center;
+}
+
+/* Quien pida menos movimiento ve el botón de reserva sin latido. */
+@media (prefers-reduced-motion: reduce) {
+  .tienda-agregar--preventa {
+    animation: none;
+  }
 }
