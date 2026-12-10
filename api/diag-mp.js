@@ -20,8 +20,21 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return metodoNoPermitido(res, 'GET');
 
   try {
+    /* Informe de autorización (solo booleanos, sin valores). */
+    const configurado = String(process.env.QA_CHECKOUT_TOKEN || '').replace(/\s+/g, '');
+    const enviado = String(req.headers['x-qa-token'] || '').replace(/\s+/g, '');
+    const informe = {
+      token_configurado: configurado.length > 0,
+      token_recibido: enviado.length > 0,
+      longitudes_coinciden: configurado.length > 0 && enviado.length > 0 && configurado.length === enviado.length,
+    };
+
     if (!requerirFlujoPermitido(req)) {
-      throw new ErrorHttp(403, 'Solo para pruebas autorizadas.');
+      return enviar(res, 403, {
+        ok: false,
+        error: 'Autorizacion QA rechazada.',
+        informe,
+      });
     }
     if (env.esProduccion) {
       throw new ErrorHttp(403, 'Diagnóstico deshabilitado fuera de modo test.');

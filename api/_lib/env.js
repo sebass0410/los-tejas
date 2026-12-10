@@ -77,10 +77,19 @@ function requerirCredencialesPago() {
    botón de pago responde 403 hasta que se habilite el cobro real. */
 function requerirFlujoPermitido(req) {
   if (env.esProduccion) return true; /* en producción no hay candado */
-  const esperado = (process.env.QA_CHECKOUT_TOKEN || '').trim();
+  /* Normaliza el valor configurado: Vercel puede guardar saltos de línea
+     o espacios al final si se pegó con Enter (común al copiar de la UI).
+     Se eliminan TODOS los espacios, tabs y saltos, no solo los de borde. */
+  const esperado = String(process.env.QA_CHECKOUT_TOKEN || '').replace(/\s+/g, '');
   if (!esperado) return false;
-  const enviado = String(req?.headers?.['x-qa-token'] || '').trim();
-  return enviado.length > 0 && enviado === esperado;
+  const enviado = String(req?.headers?.['x-qa-token'] || '').replace(/\s+/g, '');
+  if (!enviado) return false;
+
+  /* Comparación en tiempo constante (evita filtrar longitud por timing). */
+  const a = Buffer.from(enviado, 'utf8');
+  const b = Buffer.from(esperado, 'utf8');
+  if (a.length !== b.length) return false;
+  return require('crypto').timingSafeEqual(a, b);
 }
 
 /* Verifica la conexión a la base. */
