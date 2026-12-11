@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './Tienda.css';
 import { obtenerEstadoTienda, crearOrden, iniciarCheckout } from '../datos/api';
+import {
+  OPCIONES_ENTREGA,
+  construirEnlaceWhatsApp,
+  guardarPreferenciasPedido,
+  leerPreferenciasPedido,
+} from '../datos/configTienda';
 
 /* ============================================================
    Tienda — sección que se abre al pulsar la tarjeta "Tienda"
@@ -24,10 +30,22 @@ import {
   formatearPrecio,
   stockTotal,
   buscarVariante,
+  buscarProducto,
+  coloresDeVariante,
 } from '../datos/catalogo';
 
 /* Se reexportan para quien ya importaba PREVENTA/PRODUCTOS desde aquí. */
 export { PREVENTA, PRODUCTOS };
+
+/* ===== INTERRUPTOR DE PAGOS AUTOMÁTICOS =====
+   false = primera versión comercial: el pedido se envía por WhatsApp y el
+   checkout de Mercado Pago (modo prueba) queda BLOQUEADO al público.
+   Todo el código del pago (orden + Checkout Pro + RetornoPago) sigue aquí;
+   para reactivarlo más adelante basta volver a poner `true` y publicar.
+   Además, el backend mantiene su propio candado (MP_MODE=test y
+   QA_CHECKOUT_TOKEN), así que el servidor también rechaza el flujo de
+   prueba aunque alguien forzara este valor. */
+const PAGO_AUTOMATICO_HABILITADO = false;
 
 function Tienda({
   onClose,
@@ -56,6 +74,38 @@ function Tienda({
   /* Carrito abierto dentro del panel: lista de lo agregado + total */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
 
+  /* ===== Pedido por WhatsApp =====
+     Color elegido por variante (clave = varianteId). Cada variante es una
+     línea propia del carrito, así se pueden pedir dos talles del mismo
+     producto y cada uno lleva su color. */
+  const [colores, setColores] = useState({});
+
+  /* Tipo de entrega: solo se recuerda el TIPO (local/recoger/nacional).
+     Nombre, dirección y teléfono los escribe el cliente en el chat. */
+  const [entrega, setEntrega] = useState(() => leerPreferenciasPedido().entrega);
+
+  /* Al pulsar el enlace se muestra el aviso de "abrimos WhatsApp". Es solo
+     informativo: el pedido no se marca como pagado ni se descuenta stock. */
+  const [pedidoEnviado, setPedidoEnviado] = useState(false);
+
+  /* Mensaje del pedido y enlace wa.me: se arman en el navegador (sin
+     servidor). Al pulsar el enlace, nada se marca como pagado ni se
+     descuenta stock: el pedido queda por confirmar. */
+  const mensajePedido = useMemo(
+    () =>
+      construirEnlaceWhatsApp(
+        carrito.map((item) => ({
+          ...item,
+          color: colores[item.varianteId] || (coloresDeVariante(
+            buscarProducto(item.id),
+            item.varianteId
+          )[0] || undefined),
+        })),
+        { entrega }
+      ),
+    [carrito, colores, entrega]
+  );
+
   /* ===== Fase 2: pago con Mercado Pago ===== */
   /* ¿El backend permite pagar ahora? Se consulta /api/estado al abrir.
      En modo prueba queda deshabilitado para visitantes públicos. */
@@ -82,12 +132,19 @@ function Tienda({
     };
   }, []);
 
+  /* Si el carrito vuelve a tener cosas, se olvida el aviso de enviado. */
+  useEffect(() => {
+    if (carrito.length > 0) setPedidoEnviado(false);
+  }, [carrito.length]);
+
   const cambiarForm = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  /* Crea la orden (reserva stock) y redirige al Checkout Pro. */
+  /* Crea la orden (reserva stock) y redirige al Checkout Pro.
+     Se conserva para reactivar los pagos automáticos más adelante
+     (PAGO_AUTOMATICO_HABILITADO = true). */
   const confirmarYPagar = async (e) => {
     e.preventDefault();
     setErrorPago('');
@@ -132,7 +189,7 @@ function Tienda({
       </div>
 
       <p className="tienda-sub">
-        Merch hecho a mano en el barrio. Tocá “Agregar” y lo mandamos directo al carrito 🛒
+        Merch hecho a mano en el barrio. Armá tu pedido y mandalo por WhatsApp 🛒
       </p>
 
       {/* Aviso general de preventa: se ve al abrir el panel */}
@@ -171,7 +228,7 @@ function Tienda({
                 {carrito.map((item) => {
                   /* Stock disponible de la variante (para limitar el +).
                      En preventa se permite lo que haya en inventario. */
-                  const producto = PRODUCTOS.find((p) => p.id === item.id);
+                  const producto = buscarProducto(item.id);
                   const variante = producto
                     ? buscarVariante(producto, item.varianteId)
                     : null;
@@ -188,7 +245,7 @@ function Tienda({
                         {item.talle ? ` (talle ${item.talle})` : ''}
                       </span>
 
-                      {/* Controles: menos | cantidad | más | quitar */}
+                      {/* Stepper: − | cantidad | + */}
                       <span
                         className="tienda-carrito-controles"
                         role="group"
@@ -209,7 +266,7 @@ function Tienda({
                             cambiarCantidad(item, item.cantidad - 1, maximo)
                           }
                         >
-                          −
+                          <span aria-hidden="true">−</span>
                         </button>
 
                         <span className="tienda-carrito-cantidad" aria-live="polite">
@@ -226,19 +283,71 @@ function Tienda({
                             cambiarCantidad(item, item.cantidad + 1, maximo)
                           }
                         >
-                          +
+                          <span aria-hidden="true">+</span>
                         </button>
                       </span>
+
+                      <button
+                        type="button"
+                        className="tienda-carrito-quitar"
+                        aria-label={`Quitar ${item.nombre} del carrito`}
+                        title="Quitar del carrito"
+                        onClick={() => cambiarCantidad(item, 0, maximo)}
+                      >
+                        ✕
+                      </button>
 
                       <span className="tienda-carrito-precio">
                         {formatearPrecio(item.precio * item.cantidad)}
                       </span>
+
+                      {/* Color de esta variante (solo si hay más de uno). */}
+                      {(() => {
+                        const disponibles = coloresDeVariante(
+                          producto,
+                          item.varianteId
+                        );
+                        if (disponibles.length < 2) return null;
+                        return (
+                          <div
+                            className="tienda-carrito-colores"
+                            role="group"
+                            aria-label={`Color de ${item.nombre}`}
+                          >
+                            <span className="tienda-carrito-colores__rotulo">Color:</span>
+                            {disponibles.map((color) => {
+                              const elegido =
+                                (colores[item.varianteId] || disponibles[0]) === color;
+                              return (
+                                <button
+                                  key={color}
+                                  type="button"
+                                  className={
+                                    elegido
+                                      ? 'tienda-talle tienda-talle--activo'
+                                      : 'tienda-talle'
+                                  }
+                                  aria-pressed={elegido}
+                                  onClick={() =>
+                                    setColores((prev) => ({
+                                      ...prev,
+                                      [item.varianteId]: color,
+                                    }))
+                                  }
+                                >
+                                  {color}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
                     </li>
                   );
                 })}
               </ul>
               <p className="tienda-carrito-total">
-                Total: <strong>{formatearPrecio(total)}</strong>
+                Subtotal: <strong>{formatearPrecio(total)}</strong>
               </p>
               {/* Vaciar todo el carrito de una vez. */}
               <button
@@ -246,6 +355,7 @@ function Tienda({
                 className="tienda-carrito-vaciar"
                 onClick={() => {
                   if (typeof vaciarCarrito === 'function') vaciarCarrito();
+                  setPedidoEnviado(false);
                   setMostrarFormulario(false);
                   setErrorPago('');
                 }}
@@ -258,23 +368,90 @@ function Tienda({
                 </p>
               )}
 
-              {/* Fase 2: botón que abre el formulario de datos y luego
-                  lleva al Checkout Pro de Mercado Pago (modo prueba). */}
-              {!pagoDisponible && (
+              {/* ===== PEDIDO POR WHATSAPP =====
+                  Primera vía de compra. Solo se envía el TIPO de entrega: el
+                  nombre, la dirección y el teléfono se escriben en el chat. */}
+              <div className="tienda-whats">
+                <div
+                  className="tienda-entrega"
+                  role="group"
+                  aria-label="Tipo de entrega"
+                >
+                  <span className="tienda-entrega__rotulo">Entrega:</span>
+                  <div className="tienda-entrega__opciones">
+                    {OPCIONES_ENTREGA.map((opcion) => {
+                      const activa = entrega === opcion.id;
+                      return (
+                        <button
+                          key={opcion.id}
+                          type="button"
+                          className={
+                            activa ? 'tienda-talle tienda-talle--activo' : 'tienda-talle'
+                          }
+                          aria-pressed={activa}
+                          onClick={() => {
+                            setEntrega(opcion.id);
+                            guardarPreferenciasPedido({ entrega: opcion.id });
+                          }}
+                        >
+                          {opcion.etiqueta}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <a
+                  className="tienda-whats-btn"
+                  href={mensajePedido}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setPedidoEnviado(true)}
+                >
+                  Finalizar pedido por WhatsApp
+                </a>
+
+                {pedidoEnviado && (
+                  <p className="tienda-whats-enviado" role="status">
+                    ✓ Abrimos WhatsApp con tu pedido. Envíalo desde el chat para
+                    que la banda lo reciba.
+                  </p>
+                )}
+
+                <p className="tienda-whats-nota">
+                  Se abre WhatsApp con el pedido escrito. El pedido queda{' '}
+                  <strong>sujeto a confirmación de disponibilidad, envío y pago</strong>.
+                  No se cobra ni se descuenta stock en este paso.
+                </p>
+              </div>
+
+              {/* ===== Fase 2: Mercado Pago (BLOQUEADO en esta versión) =====
+                  Se conserva la integración completa. Se muestra solo el aviso
+                  y se reactiva poniendo PAGO_AUTOMATICO_HABILITADO = true. */}
+              {!PAGO_AUTOMATICO_HABILITADO && (
                 <p className="tienda-pago-aviso">
-                  ⚠ El cobro en línea todavía no está habilitado para el público.
+                  🔒 El cobro automático en línea está desactivado por ahora.
                 </p>
               )}
-              <button
-                type="button"
-                className="tienda-comprar"
-                disabled={!pagoDisponible || enviando}
-                onClick={() => setMostrarFormulario(true)}
-              >
-                {carrito.some((item) => item.preventa)
-                  ? 'Confirmar reserva'
-                  : 'Finalizar compra'}
-              </button>
+              {PAGO_AUTOMATICO_HABILITADO && (
+                <>
+                  {!pagoDisponible && (
+                    <p className="tienda-pago-aviso">
+                      ⚠ El cobro en línea todavía no está habilitado para el público.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="tienda-comprar"
+                    disabled={!pagoDisponible || enviando}
+                    onClick={() => setMostrarFormulario(true)}
+                  >
+                    {carrito.some((item) => item.preventa)
+                      ? 'Confirmar reserva'
+                      : 'Finalizar compra'}
+                  </button>
+                </>
+              )}
 
               {/* Formulario de comprador: obligatorio para crear la orden y
                   continuar al pago. Se muestra dentro del mismo panel. */}

@@ -160,51 +160,87 @@
   color: var(--amarillo);
 }
 
-/* Controles de cantidad: − | n | + | quitar */
+/* Stepper compacto: un solo marco con [ − | n | + ] pegados dentro.
+   Marco de 32px (área táctil cómoda) pero sin relleno sobrante, con
+   glifos grandes que llenan el marco. */
 .tienda-carrito-controles {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid var(--verde-oscuro);
+  border-radius: 7px;
+  background-color: var(--negro);
+  overflow: hidden;
 }
 
 .tienda-carrito-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 100%;
+  padding: 0;
   font-family: var(--fuente-titulo);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
+  font-weight: 700;
   line-height: 1;
   color: var(--amarillo);
-  background-color: var(--negro);
-  border: 2px solid var(--verde-oscuro);
-  border-radius: 9px;
+  background: transparent;
+  border: 0;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Glifo del símbolo: protagonista del marco, centrado óptico.
+   El símbolo − (U+2212) se sienta más bajo que el +; se compensa. */
+.tienda-carrito-btn span {
+  display: block;
+  font-size: 1.7rem;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
+/* Separadores finos entre los tres segmentos. */
+.tienda-carrito-btn + .tienda-carrito-cantidad,
+.tienda-carrito-cantidad + .tienda-carrito-btn {
+  border-left: 1.5px solid var(--verde-oscuro);
 }
 
 .tienda-carrito-btn:hover:not(:disabled),
 .tienda-carrito-btn:focus-visible {
-  border-color: var(--verde);
-  background-color: rgba(34, 197, 94, 0.15);
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+  background-color: rgba(34, 197, 94, 0.22);
+  color: var(--blanco);
   outline: none;
+}
+
+.tienda-carrito-btn:active:not(:disabled) {
+  background-color: rgba(34, 197, 94, 0.35);
 }
 
 .tienda-carrito-btn:disabled {
   cursor: not-allowed;
-  opacity: 0.35;
+  opacity: 0.3;
 }
 
 .tienda-carrito-cantidad {
-  min-width: 2.6ch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-width: 2ch;
+  padding: 0 0.35rem;
   text-align: center;
   font-family: var(--fuente-titulo);
-  font-size: 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--blanco);
+  background-color: rgba(255, 255, 255, 0.04);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .tienda-carrito-precio {
@@ -604,5 +640,145 @@
   .tienda-form-fila,
   .tienda-form-botones {
     flex-direction: column;
+  }
+}
+
+/* ===== PEDIDO POR WHATSAPP =====
+   Primera vía de compra de la tienda. Mismo lenguaje punk (borde
+   irregular, verde WhatsApp, amarillo de marca) que el resto del panel. */
+.tienda-whats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.2rem 0 0.7rem;
+}
+
+/* Selector del TIPO de entrega (nunca la dirección). */
+.tienda-entrega {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tienda-entrega__rotulo {
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  opacity: 0.85;
+}
+
+.tienda-entrega__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* Enlace principal: verde WhatsApp, texto oscuro y borde irregular. */
+.tienda-whats-btn {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+  font-family: var(--fuente-titulo);
+  font-size: 0.9rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--negro);
+  background-color: #25d366;
+  border: 2px solid var(--amarillo);
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  padding: 0.65rem 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tienda-whats-btn:hover,
+.tienda-whats-btn:focus-visible {
+  background-color: var(--amarillo);
+  box-shadow: 0 0 16px rgba(37, 211, 102, 0.65);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+/* Confirmación tras pulsar el enlace (no es un pago ni una reserva). */
+.tienda-whats-enviado {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
+  color: var(--blanco);
+  background-color: rgba(37, 211, 102, 0.18);
+  border: 1px solid #25d366;
+  border-radius: 8px;
+  text-align: center;
+}
+
+/* Aviso legal del pedido: disponibilidad, envío y pago por confirmar. */
+.tienda-whats-nota {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  letter-spacing: 0.3px;
+  color: rgba(255, 255, 255, 0.75);
+  text-align: center;
+}
+
+/* Color elegido (solo cuando la variante tiene más de uno). */
+.tienda-carrito-colores {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tienda-carrito-colores__rotulo {
+  font-size: 0.72rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--amarillo);
+  opacity: 0.85;
+}
+
+/* Botón ✕ para quitar la línea completa del carrito. */
+.tienda-carrito-quitar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  font-family: var(--fuente-titulo);
+  font-size: 0.85rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.7);
+  background-color: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tienda-carrito-quitar:hover,
+.tienda-carrito-quitar:focus-visible {
+  color: var(--rojo);
+  border-color: var(--rojo);
+  background-color: rgba(229, 37, 33, 0.12);
+  outline: none;
+}
+
+/* En móvil el enlace de WhatsApp ocupa todo el ancho y respira. */
+@media (max-width: 520px) {
+  .tienda-entrega {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tienda-whats-btn {
+    font-size: 0.82rem;
+    padding: 0.75rem 0.8rem;
   }
 }

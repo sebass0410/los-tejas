@@ -1,0 +1,38 @@
+# ============================================================
+# NETLIFY FREE — Los Tejas Punk (tienda con pedidos por WhatsApp)
+# ------------------------------------------------------------
+# Sitio estático puro: React (CRA) se compila a /build y se publica.
+# No hay funciones de servidor: el mensaje de WhatsApp se genera en
+# el navegador, y las rutas /api/* (Mercado Pago + Neon) NO se
+# despliegan aquí. Siguen viviendo en Vercel y se activan más adelante.
+# ============================================================
+
+[build]
+  command = "npm run build"
+  publish = "build"
+
+# Variables que CRA incrusta en el build. El número de pedidos se
+# configura en Site settings → Environment variables con el MISMO
+# nombre (REACT_APP_WHATSAPP_PEDIDOS) y se vuelve a publicar.
+[build.environment]
+  NODE_VERSION = "20"
+
+# SPA: cualquier ruta que no sea un archivo real vuelve a index.html
+# (la web usa estado interno, pero esto evita 404 al recargar).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Cabeceras de seguridad básicas sin coste.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Los assets compilados llevan hash: cache larga.
+[[headers]]
+  for = "/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

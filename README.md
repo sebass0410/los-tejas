@@ -1,5 +1,33 @@
 # Getting Started with Create React App
 
+## Tienda: pedidos por WhatsApp (versión comercial)
+
+La tienda vende con el carrito de siempre, pero el pedido se cierra por
+WhatsApp. El mensaje se genera **en el navegador** (`src/datos/configTienda.js`):
+no hay funciones de servidor, así que funciona en **Netlify Free**.
+
+- **Número de pedidos:** variable `REACT_APP_WHATSAPP_PEDIDOS` (solo dígitos
+  con indicativo, p. ej. `573107519681`). CRA la incrusta al compilar: si la
+  cambias, vuelve a publicar. Respuesta temporal en el código si falta.
+- **Mensaje:** productos, variante (talla · color), cantidad, precio unitario,
+  total por línea y subtotal en COP, más el tipo de entrega. Solo se envía el
+  *tipo* de envío; nombre, dirección y teléfono se escriben en el chat.
+- **Sin pago ni stock:** abrir WhatsApp no marca el pedido como pagado ni
+  descuenta inventario. El mensaje lo deja claro.
+- **Pagos automáticos (Mercado Pago + Neon):** conservados y bloqueados
+  (`PAGO_AUTOMATICO_HABILITADO = false` en `src/components/Tienda.jsx`, y en el
+  backend `MP_MODE=test` + `QA_CHECKOUT_TOKEN` vacío). Para reactivarlos:
+  poner `true`, configurar credenciales y habilitar `/api/*` donde toque.
+
+### Desplegar en Netlify Free
+
+1. Conecta el repositorio. Netlify lee `netlify.toml`
+   (`npm run build` → `build`), sin pasos extra.
+2. Site settings → Environment variables → `REACT_APP_WHATSAPP_PEDIDOS`.
+3. Deploy. Las rutas `/api/*` no se publican aquí: son de Vercel.
+
+---
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts
