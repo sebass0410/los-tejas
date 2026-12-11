@@ -51,18 +51,30 @@ function recibirBody(req) {
   });
 }
 
-/* Registra el evento. Devuelve true si es duplicado ya visto. */
+/* Registra el evento. Devuelve true si es duplicado ya visto.
+
+   OJO: el índice único `idx_webhook_unico` es PARCIAL
+   (`WHERE request_id IS NOT NULL`). PostgreSQL RECHAZA
+   `ON CONFLICT (origen, request_id)` contra un índice parcial
+   (error 42P10), así que se usa INSERT ... SELECT ... WHERE NOT EXISTS,
+   que funciona con cualquier índice y es atómico a nivel de sentencia. */
 async function registrarWebhook({ requestId, tipo, accion, recursoId, firmaOk }) {
   try {
     const { rowCount } = await consulta(
       `INSERT INTO webhooks (origen, request_id, tipo, accion, recurso_id, firma_ok, procesado)
-       VALUES ('mercadopago', $1, $2, $3, $4, $5, FALSE)
-       ON CONFLICT (origen, request_id) DO NOTHING`,
+       SELECT 'mercadopago', $1, $2, $3, $4, $5, FALSE
+        WHERE NOT EXISTS (
+          SELECT 1 FROM webhooks
+           WHERE origen = 'mercadopago' AND request_id = $1
+        )`,
       [requestId || null, tipo || null, accion || null, recursoId || null, firmaOk]
     );
+    /* rowCount 0 = ya existía el evento (duplicado). */
     return rowCount === 0;
   } catch (e) {
-    console.warn('[webhook] no se pudo registrar el evento:', e.message);
+    /* Si falla el log, se anota DE FORMA VISIBLE pero no se bloquea el
+       cobro. Sin este log un ataque de reenvío pasaría inadvertido. */
+    console.error('[webhook] ERROR al registrar el evento:', e.message);
     return false;
   }
 }

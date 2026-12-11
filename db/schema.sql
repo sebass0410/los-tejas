@@ -103,8 +103,16 @@ CREATE TABLE IF NOT EXISTS webhooks (
   detalle       TEXT,
   creado_en     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Índice UNIQUE PARCIAL: solo aplica cuando request_id existe.
 CREATE UNIQUE INDEX IF NOT EXISTS idx_webhook_unico
   ON webhooks(origen, request_id) WHERE request_id IS NOT NULL;
+
+-- PostgreSQL NO permite usar un índice parcial con ON CONFLICT (columnas):
+-- exige que el predicado se repita. La forma correcta y portable es usar
+-- `ON CONFLICT (origen, request_id) WHERE request_id IS NOT NULL`, o bien
+-- un INSERT ... WHERE NOT EXISTS. Se resuelve en api/webhook.js con
+-- INSERT ... SELECT ... WHERE NOT EXISTS (ver registrarWebhook).
 
 -- ===== Trigger: actualiza `actualizado_en` al modificar =====
 CREATE OR REPLACE FUNCTION tocar_actualizado_en()
