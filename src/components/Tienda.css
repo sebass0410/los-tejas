@@ -171,17 +171,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   font-family: var(--fuente-titulo);
-  font-size: 1rem;
+  font-size: 1.5rem;
   line-height: 1;
   color: var(--amarillo);
   background-color: var(--negro);
   border: 2px solid var(--verde-oscuro);
-  border-radius: 7px;
+  border-radius: 9px;
   cursor: pointer;
   transition: all 0.15s ease;
+  touch-action: manipulation;
 }
 
 .tienda-carrito-btn:hover:not(:disabled),
@@ -198,36 +199,12 @@
 }
 
 .tienda-carrito-cantidad {
-  min-width: 2ch;
+  min-width: 2.6ch;
   text-align: center;
   font-family: var(--fuente-titulo);
-  font-size: 0.95rem;
+  font-size: 1.25rem;
   color: var(--blanco);
   font-variant-numeric: tabular-nums;
-}
-
-.tienda-carrito-quitar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  margin-left: 0.2rem;
-  font-size: 0.8rem;
-  line-height: 1;
-  background-color: transparent;
-  border: 2px solid rgba(229, 37, 33, 0.5);
-  border-radius: 7px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tienda-carrito-quitar:hover,
-.tienda-carrito-quitar:focus-visible {
-  border-color: var(--rojo);
-  background-color: rgba(229, 37, 33, 0.15);
-  box-shadow: 0 0 10px rgba(229, 37, 33, 0.5);
-  outline: none;
 }
 
 .tienda-carrito-precio {

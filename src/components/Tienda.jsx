@@ -34,7 +34,6 @@ function Tienda({
   carrito,
   agregarAlCarrito,
   cambiarCantidad,
-  quitarDelCarrito,
   vaciarCarrito,
 }) {
   /* Talle elegido por producto (solo para los que tienen talles).
@@ -198,7 +197,14 @@ function Tienda({
                         <button
                           type="button"
                           className="tienda-carrito-btn"
-                          aria-label={`Quitar una unidad de ${item.nombre}`}
+                          aria-label={
+                            item.cantidad === 1
+                              ? `Quitar ${item.nombre} del carrito`
+                              : `Quitar una unidad de ${item.nombre}`
+                          }
+                          title={
+                            item.cantidad === 1 ? 'Quitar del carrito' : 'Quitar una unidad'
+                          }
                           onClick={() =>
                             cambiarCantidad(item, item.cantidad - 1, maximo)
                           }
@@ -215,22 +221,12 @@ function Tienda({
                           className="tienda-carrito-btn"
                           aria-label={`Agregar una unidad de ${item.nombre}`}
                           disabled={enTope}
-                          title={enTope ? 'No hay más unidades disponibles' : undefined}
+                          title={enTope ? 'No hay más unidades disponibles' : 'Agregar una unidad'}
                           onClick={() =>
                             cambiarCantidad(item, item.cantidad + 1, maximo)
                           }
                         >
                           +
-                        </button>
-
-                        <button
-                          type="button"
-                          className="tienda-carrito-quitar"
-                          aria-label={`Quitar ${item.nombre} del carrito`}
-                          title="Quitar del carrito"
-                          onClick={() => quitarDelCarrito(item)}
-                        >
-                          🗑
                         </button>
                       </span>
 

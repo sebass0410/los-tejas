@@ -308,7 +308,6 @@ function App() {
               carrito={carrito}
               agregarAlCarrito={agregarAlCarrito}
               cambiarCantidad={cambiarCantidad}
-              quitarDelCarrito={quitarDelCarrito}
               vaciarCarrito={vaciarCarrito}
             />
           )}
