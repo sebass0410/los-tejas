@@ -53,23 +53,30 @@ function recibirBody(req) {
 
 /* Registra el evento. Devuelve true si es duplicado ya visto.
 
-   OJO: el índice único `idx_webhook_unico` es PARCIAL
-   (`WHERE request_id IS NOT NULL`). PostgreSQL RECHAZA
-   `ON CONFLICT (origen, request_id)` contra un índice parcial
-   (error 42P10), así que se usa INSERT ... SELECT ... WHERE NOT EXISTS,
-   que funciona con cualquier índice y es atómico a nivel de sentencia. */
+   ATOMICIDAD Y CONCURRENCIA:
+   Se usa el índice único PARCIAL `idx_webhook_unico`
+   (UNIQUE (origen, request_id) WHERE request_id IS NOT NULL) junto con
+   `ON CONFLICT (origen, request_id) WHERE request_id IS NOT NULL`.
+   PostgreSQL EXIGE repetir el predicado del índice parcial en el
+   ON CONFLICT (sin él falla con 42P10).
+
+   Por qué NO `INSERT ... WHERE NOT EXISTS`: entre el SELECT y el INSERT
+   dos notificaciones simultáneas pueden ver "no existe" y ambas insertar
+   (condición de carrera). El ON CONFLICT delega la exclusión al índice
+   único, que es atómico a nivel de fila.
+
+   Si request_id es NULL (algunos eventos no lo traen), el índice parcial
+   NO aplica y se registra siempre: no hay duplicado que detectar. */
 async function registrarWebhook({ requestId, tipo, accion, recursoId, firmaOk }) {
   try {
     const { rowCount } = await consulta(
       `INSERT INTO webhooks (origen, request_id, tipo, accion, recurso_id, firma_ok, procesado)
-       SELECT 'mercadopago', $1, $2, $3, $4, $5, FALSE
-        WHERE NOT EXISTS (
-          SELECT 1 FROM webhooks
-           WHERE origen = 'mercadopago' AND request_id = $1
-        )`,
+       VALUES ('mercadopago', $1, $2, $3, $4, $5, FALSE)
+       ON CONFLICT (origen, request_id) WHERE request_id IS NOT NULL
+       DO NOTHING`,
       [requestId || null, tipo || null, accion || null, recursoId || null, firmaOk]
     );
-    /* rowCount 0 = ya existía el evento (duplicado). */
+    /* rowCount 0 = el índice rechazó la fila (evento duplicado). */
     return rowCount === 0;
   } catch (e) {
     /* Si falla el log, se anota DE FORMA VISIBLE pero no se bloquea el

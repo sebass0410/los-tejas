@@ -217,6 +217,30 @@ async function confirmarPago({
     const expirada = new Date(orden.expira_en).getTime() < Date.now();
     const estadoFinal = expirada ? 'pagada_acreditada_sin_stock' : 'pagada';
 
+    /* 8b) Pago tardío: se registra la INCIDENCIA en la misma transacción.
+       Queda trazabilidad sin tocar inventario ni falsear el estado. */
+    if (expirada) {
+      const minutosTarde = Math.round(
+        (Date.now() - new Date(orden.expira_en).getTime()) / 60000
+      );
+      await cliente.query(
+        `INSERT INTO incidencias (orden_id, orden_codigo, tipo, descripcion, estado)
+         SELECT $1, $2, 'pago_tardio', $3, 'abierta'
+          WHERE NOT EXISTS (
+            SELECT 1 FROM incidencias
+             WHERE orden_codigo = $2 AND tipo = 'pago_tardio'
+          )`,
+        [
+          orden.id,
+          ordenCodigo,
+          `Pago acreditado ${minutosTarde} min despues de expirar la reserva ` +
+            `(payment_id: ${paymentId}). El stock ya se habia liberado: no se ` +
+            `descuenta inventario y el pedido queda para revision manual ` +
+            `(entrega desde stock real o reembolso).`,
+        ]
+      );
+    }
+
     if (!expirada) {
       /* 9) Consumir la reserva de stock (misma transacción). */
       const { rows: items } = await cliente.query(

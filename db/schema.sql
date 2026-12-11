@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS ordenes (
   comprador     JSONB NOT NULL DEFAULT '{}'::jsonb, -- nombre, correo, teléfono, dirección
   preference_id TEXT,                         -- id de preferencia en Mercado Pago
   payment_id    TEXT,                         -- último pago asociado (si existe)
-  expira_en     TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '15 minutes'),
+  expira_en     TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '20 minutes'),
   creado_en     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -77,7 +77,24 @@ CREATE TABLE IF NOT EXISTS orden_items (
 );
 CREATE INDEX IF NOT EXISTS idx_items_orden ON orden_items(orden_id);
 
--- ===== Pagos (idempotencia por payment_id de Mercado Pago) =====
+-- ===== Incidencias (trazabilidad de casos que requieren revisión) =====
+-- Registra pedidos acreditados tras expirar la reserva, montos
+-- discrepantes, etc. Permite cerrar el caso SIN tocar el inventario ni
+-- falsear el estado del pedido.
+CREATE TABLE IF NOT EXISTS incidencias (
+  id          BIGSERIAL PRIMARY KEY,
+  orden_id    BIGINT REFERENCES ordenes(id) ON DELETE SET NULL,
+  orden_codigo TEXT NOT NULL,
+  tipo        TEXT NOT NULL,           -- 'pago_tardio' | 'monto_discrepante' | ...
+  descripcion TEXT NOT NULL,
+  estado      TEXT NOT NULL DEFAULT 'abierta'
+              CHECK (estado IN ('abierta', 'cerrada')),
+  resolucion  TEXT,
+  creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  cerrado_en  TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_incidencias_estado ON incidencias(estado);
+CREATE INDEX IF NOT EXISTS idx_incidencias_orden ON incidencias(orden_codigo);
 CREATE TABLE IF NOT EXISTS pagos (
   payment_id  TEXT PRIMARY KEY,
   orden_id    BIGINT REFERENCES ordenes(id) ON DELETE SET NULL,

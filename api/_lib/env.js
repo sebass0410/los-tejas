@@ -40,7 +40,12 @@ const env = {
   BASE_URL: (leer('BASE_URL', '') || '').replace(/\/+$/, ''),
   DATABASE_URL: leer('DATABASE_URL', ''),
   /* TTL de la reserva de stock, en minutos. */
-  RESERVA_MINUTOS: Number(leer('RESERVA_MINUTOS', '15')) || 15,
+  /* TTL de la reserva de stock, en minutos.
+     20 min: da margen para llenar los datos de tarjeta sin que la reserva
+     expire. El checkout de Mercado Pago usa EL MISMO valor (ver
+     meradopago.js), así ambos vencen a la vez y no queda una ventana en
+     la que MP acepte pagos de una orden ya liberada. */
+  RESERVA_MINUTOS: Number(leer('RESERVA_MINUTOS', '20')) || 20,
   /* Correo de la banda para avisos de pedido (opcional en Fase 1). */
   CORREO_BANDA: leer('CORREO_BANDA', ''),
 };

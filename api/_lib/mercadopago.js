@@ -102,6 +102,15 @@ function aMonto(valor) {
   return String(n);
 }
 
+/* Convierte "cuánto falta hasta `fecha`" en una DURACIÓN ISO 8601.
+   `expiration_time` acepta duraciones (P1D, PT20M), no fechas.
+   Devuelve al menos "PT1M" para no enviar un valor ya vencido. */
+function duracionHasta(fecha) {
+  const ms = new Date(fecha).getTime() - Date.now();
+  const minutos = Math.max(1, Math.ceil(ms / 60000));
+  return `PT${minutos}M`;
+}
+
 function construirOrdenMP({ orden, lineas, urlBase }) {
   const items = lineas.map((l) => ({
     /* `external_code` permite cruzar el ítem con nuestro inventario. */
@@ -153,6 +162,12 @@ function construirOrdenMP({ orden, lineas, urlBase }) {
         auto_return: 'approved',
       },
     },
+    /* Vencimiento del checkout COORDINADO con la reserva.
+       `expiration_time` es un string ISO 8601 de DURACIÓN (ej. "P1D"),
+       NO una fecha; enviar toISOString() provocaría un 400.
+       Se calcula cuánto falta desde ahora hasta el expira_en real de la
+       orden, en minutos, y se emite "PT<n>M". Así ambos vencen a la vez. */
+    expiration_time: duracionHasta(orden.expira_en),
   };
 }
 
@@ -177,6 +192,12 @@ function validarPayloadOrden(payload) {
     errores.push('processing_mode debe ser "manual" para Checkout Pro.');
   }
   if (!payload?.external_reference) errores.push('external_reference es obligatorio.');
+
+  /* expiration_time debe ser DURACIÓN ISO 8601 (P1D, PT20M), no fecha. */
+  if (payload && 'expiration_time' in payload &&
+      !/^P(?!$)(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$/.test(String(payload.expiration_time))) {
+    errores.push('expiration_time debe ser duración ISO 8601 (ej. "PT20M").');
+  }
 
   /* total_amount: string ENTERO (COP no lleva decimales). */
   if (typeof payload?.total_amount !== 'string' || !/^\d+$/.test(payload.total_amount)) {
