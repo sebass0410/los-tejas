@@ -29,7 +29,14 @@ import {
 /* Se reexportan para quien ya importaba PREVENTA/PRODUCTOS desde aquí. */
 export { PREVENTA, PRODUCTOS };
 
-function Tienda({ onClose, carrito, agregarAlCarrito }) {
+function Tienda({
+  onClose,
+  carrito,
+  agregarAlCarrito,
+  cambiarCantidad,
+  quitarDelCarrito,
+  vaciarCarrito,
+}) {
   /* Talle elegido por producto (solo para los que tienen talles).
      clave = id del producto, valor = talle elegido. Se preselecciona el
      primer talle CON stock; si todos están agotados se deja vacío (null)
@@ -162,21 +169,93 @@ function Tienda({ onClose, carrito, agregarAlCarrito }) {
           ) : (
             <>
               <ul className="tienda-carrito-lista">
-                {carrito.map((item) => (
-                  <li key={item.varianteId || `${item.id}-${item.talle || 'u'}`}>
-                    <span className="tienda-carrito-nombre">
-                      {item.cantidad}× {item.nombre}
-                      {item.talle ? ` (talle ${item.talle})` : ''}
-                    </span>
-                    <span className="tienda-carrito-precio">
-                      {formatearPrecio(item.precio * item.cantidad)}
-                    </span>
-                  </li>
-                ))}
+                {carrito.map((item) => {
+                  /* Stock disponible de la variante (para limitar el +).
+                     En preventa se permite lo que haya en inventario. */
+                  const producto = PRODUCTOS.find((p) => p.id === item.id);
+                  const variante = producto
+                    ? buscarVariante(producto, item.varianteId)
+                    : null;
+                  const maximo = variante ? variante.stock : undefined;
+                  const enTope = maximo !== undefined && item.cantidad >= maximo;
+
+                  return (
+                    <li
+                      key={item.varianteId || `${item.id}-${item.talle || 'u'}`}
+                      className="tienda-carrito-item"
+                    >
+                      <span className="tienda-carrito-nombre">
+                        {item.nombre}
+                        {item.talle ? ` (talle ${item.talle})` : ''}
+                      </span>
+
+                      {/* Controles: menos | cantidad | más | quitar */}
+                      <span
+                        className="tienda-carrito-controles"
+                        role="group"
+                        aria-label={`Cantidad de ${item.nombre}`}
+                      >
+                        <button
+                          type="button"
+                          className="tienda-carrito-btn"
+                          aria-label={`Quitar una unidad de ${item.nombre}`}
+                          onClick={() =>
+                            cambiarCantidad(item, item.cantidad - 1, maximo)
+                          }
+                        >
+                          −
+                        </button>
+
+                        <span className="tienda-carrito-cantidad" aria-live="polite">
+                          {item.cantidad}
+                        </span>
+
+                        <button
+                          type="button"
+                          className="tienda-carrito-btn"
+                          aria-label={`Agregar una unidad de ${item.nombre}`}
+                          disabled={enTope}
+                          title={enTope ? 'No hay más unidades disponibles' : undefined}
+                          onClick={() =>
+                            cambiarCantidad(item, item.cantidad + 1, maximo)
+                          }
+                        >
+                          +
+                        </button>
+
+                        <button
+                          type="button"
+                          className="tienda-carrito-quitar"
+                          aria-label={`Quitar ${item.nombre} del carrito`}
+                          title="Quitar del carrito"
+                          onClick={() => quitarDelCarrito(item)}
+                        >
+                          🗑
+                        </button>
+                      </span>
+
+                      <span className="tienda-carrito-precio">
+                        {formatearPrecio(item.precio * item.cantidad)}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="tienda-carrito-total">
                 Total: <strong>{formatearPrecio(total)}</strong>
               </p>
+              {/* Vaciar todo el carrito de una vez. */}
+              <button
+                type="button"
+                className="tienda-carrito-vaciar"
+                onClick={() => {
+                  if (typeof vaciarCarrito === 'function') vaciarCarrito();
+                  setMostrarFormulario(false);
+                  setErrorPago('');
+                }}
+              >
+                🗑 Vaciar carrito
+              </button>
               {carrito.some((item) => item.preventa) && (
                 <p className="tienda-carrito-preventa">
                   ⚠ Pedido de preventa: se paga al confirmar la entrega.

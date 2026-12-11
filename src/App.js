@@ -46,6 +46,41 @@ function App() {
       return [...prev, { ...producto, cantidad: 1 }];
     });
   };
+
+  /* Identifica un ítem del carrito: producto + talle (la variante). */
+  const mismaLinea = (a, b) =>
+    a.id === b.id && (a.talle || null) === (b.talle || null);
+
+  /* Cambia la cantidad de una línea del carrito.
+     - cantidad <= 0 → elimina el producto.
+     - `maximo` (stock disponible) limita el aumento, si se conoce. */
+  const cambiarCantidad = (producto, cantidad, maximo) => {
+    setCarrito((prev) => {
+      const linea = prev.find((item) => mismaLinea(item, producto));
+      if (!linea) return prev;
+
+      let nueva = Number(cantidad);
+      if (!Number.isFinite(nueva)) return prev;
+      if (maximo !== undefined && maximo !== null) {
+        nueva = Math.min(nueva, Number(maximo));
+      }
+
+      if (nueva <= 0) {
+        return prev.filter((item) => !mismaLinea(item, producto));
+      }
+      return prev.map((item) =>
+        mismaLinea(item, producto) ? { ...item, cantidad: nueva } : item
+      );
+    });
+  };
+
+  /* Quita por completo una línea del carrito. */
+  const quitarDelCarrito = (producto) => {
+    setCarrito((prev) => prev.filter((item) => !mismaLinea(item, producto)));
+  };
+
+  /* Vacía el carrito. */
+  const vaciarCarrito = () => setCarrito([]);
   /* Sección abierta: '' = home normal. Al pulsar la tarjeta "Música"
      se pone 'musica' y el panel del tracklist aparece en el hero.
      El botón "✕ Volver" del panel la vuelve a poner en ''. */
@@ -272,6 +307,9 @@ function App() {
               onClose={() => setSeccionAbierta('')}
               carrito={carrito}
               agregarAlCarrito={agregarAlCarrito}
+              cambiarCantidad={cambiarCantidad}
+              quitarDelCarrito={quitarDelCarrito}
+              vaciarCarrito={vaciarCarrito}
             />
           )}
 
