@@ -408,7 +408,22 @@ function Tienda({
                   rel="noopener noreferrer"
                   onClick={() => setPedidoEnviado(true)}
                 >
-                  Finalizar pedido por WhatsApp
+                  <span className="tienda-whats-btn__icono" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18">
+                      <path
+                        d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4.2V17H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M7 9.2c1.6 2.6 3.6 4.2 6.4 4.8l1.5-1.5-2-1.3-1 .8c-.9-.4-1.7-1.2-2.1-2.1l.8-1-1.3-2z"
+                        fill="#25d366"
+                      />
+                    </svg>
+                  </span>
+                  Comprar por WhatsApp
                 </a>
 
                 {pedidoEnviado && (

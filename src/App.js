@@ -350,6 +350,34 @@ function App() {
         <Rds />
 
         <p>&copy; {new Date().getFullYear()} Los Tejas Punk. Todos los derechos reservados.</p>
+
+        {/* Crédito de desarrollo: firma personal del desarrollador.
+            La marca va en el logo de abajo (public/logosebass.png). */}
+        <p className="footer-credito">
+          <span className="footer-credito__linea">Diseño &amp; Desarrollo Web</span>
+          <span className="footer-credito__autor">
+            <strong>Jose Sebastián Restrepo Muñoz</strong>
+          </span>
+        </p>
+
+        {/* Logo personal del desarrollador (public/logosebass.png),
+            con resplandor animado. Decorativo: el nombre ya está arriba. */}
+        <div
+          className="footer-logo"
+          aria-hidden="true"
+          style={{ '--logo-mask': `url(${process.env.PUBLIC_URL}/logosebass.png)` }}
+        >
+          <span className="footer-logo__halo" />
+          <img
+            className="footer-logo__img"
+            src={`${process.env.PUBLIC_URL}/logosebass.png`}
+            alt=""
+            width="1250"
+            height="1250"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </footer>
 
       {/* Cartel de retorno de pago: al volver de Mercado Pago consulta

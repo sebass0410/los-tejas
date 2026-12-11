@@ -202,11 +202,236 @@
   letter-spacing: 1px;
   border-top: 4px solid var(--rojo);
   width: 100%;
+  /* Aire extra abajo: el botón flotante del canal (fixed, esquina
+     inferior izquierda) mide ~4.4rem en móvil y no debe tapar el crédito. */
+  padding-bottom: calc(2rem + 6.5rem);
 }
 
 .footer p {
   margin: 1.25rem 0 0;
   font-family: var(--fuente-cuerpo);
+}
+
+/* Crédito de desarrollo: firma discreta pero con carácter de marca.
+   Separado del copyright por una fina línea roja. */
+.footer-credito {
+  margin: 1.1rem auto 0 !important;
+  padding: 0.9rem 0.6rem 0;
+  max-width: 24rem;
+  border-top: 1px dashed rgba(229, 37, 33, 0.5);
+  font-family: var(--fuente-cuerpo) !important;
+  font-size: 0.92rem;
+  letter-spacing: 1.5px;
+  line-height: 1.6;
+}
+
+.footer-credito__linea {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gris);
+  opacity: 0.8;
+}
+
+.footer-credito__autor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem 0.5rem;
+  /* En celular el nombre y la marca se apilan, centrados y completos. */
+  text-align: center;
+}
+
+/* Cada parte en su propia línea (nombre arriba, marca abajo). */
+.footer-credito__autor > * {
+  flex: 1 1 100%;
+}
+
+.footer-credito__autor strong {
+  color: var(--blanco);
+  font-weight: 400;
+  letter-spacing: 1.5px;
+}
+
+/* En móvil muy estrecho: letra algo menor y todo apilado, para que el
+   nombre completo se lea sin cortes ni choques. */
+@media (max-width: 400px) {
+  .footer-credito {
+    font-size: 0.82rem;
+    letter-spacing: 1px;
+  }
+
+  .footer-credito__autor {
+    flex-direction: column;
+  }
+}
+
+/* ===== Logo personal del desarrollador =====
+   El PNG es blanco puro sobre transparencia, así que el resplandor se
+   consigue sin recortarlo con un filtro que tiñe SOLO lo opaco (drop-shadow)
+   y un brillo que recorre la forma usando su propia silueta como máscara
+   (--logo-mask). Todo en CSS: cero JavaScript y nada de servidor. */
+.footer-logo {
+  position: relative;
+  display: inline-block;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 1.4rem auto 0;
+}
+
+.footer-logo__img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Resplandor "premium": halo lima cerca de la silueta + halo blanco
+     suave más amplio. Duración 7,5s con pausa al final (70%-100% quieto)
+     para que no se sienta nervioso. */
+  animation: logo-resplandor 7.5s ease-in-out infinite;
+  transition: transform 0.35s ease;
+}
+
+@keyframes logo-resplandor {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgba(229, 37, 33, 0.28))
+      drop-shadow(0 0 10px rgba(245, 242, 236, 0.08));
+  }
+
+  45% {
+    filter: drop-shadow(0 0 5px rgba(229, 37, 33, 0.9))
+      drop-shadow(0 0 16px rgba(229, 37, 33, 0.55))
+      drop-shadow(0 0 30px rgba(250, 204, 21, 0.3));
+  }
+
+  70%,
+  84% {
+    filter: drop-shadow(0 0 5px rgba(229, 37, 33, 0.75))
+      drop-shadow(0 0 22px rgba(245, 242, 236, 0.28));
+  }
+}
+
+/* Halo radial detrás: respira en desfase con el logo. */
+.footer-logo__halo {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(229, 37, 33, 0.32) 0%,
+    rgba(229, 37, 33, 0.1) 45%,
+    transparent 70%
+  );
+  opacity: 0.5;
+  animation: logo-halo 7.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes logo-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+/* Destello que "recorre" el logo: una franja inclinada que solo se pinta
+   donde el PNG tiene tinta (mask-image), como el brillo de un metal.
+   El logo es BLANCO puro: con mix-blend-mode 'screen' el brillo quedaría
+   invisible (blanco sobre blanco). Por eso el barrido va en oro/rojo de
+   marca, que sí se lee encima del blanco y da el acabado premium. */
+.footer-logo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(250, 204, 21, 0.15) 42%,
+    rgba(250, 204, 21, 0.95) 49%,
+    rgba(255, 255, 255, 1) 51%,
+    rgba(229, 37, 33, 0.9) 56%,
+    rgba(229, 37, 33, 0.12) 63%,
+    transparent 70%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  -webkit-mask-image: var(--logo-mask);
+  mask-image: var(--logo-mask);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  opacity: 0;
+  pointer-events: none;
+  animation: logo-destello 7.5s ease-in-out infinite;
+}
+
+@keyframes logo-destello {
+  0% {
+    background-position: 130% 0;
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 0.9;
+  }
+
+  42% {
+    background-position: -30% 0;
+    opacity: 0.9;
+  }
+
+  55%,
+  100% {
+    background-position: -60% 0;
+    opacity: 0;
+  }
+}
+
+/* Al pasar el mouse el logo se acerca un poco y se queda con el brillo fijo. */
+.footer-logo:hover .footer-logo__img {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 6px rgba(229, 37, 33, 0.95))
+    drop-shadow(0 0 20px rgba(245, 242, 236, 0.4));
+}
+
+/* Quien pida menos movimiento ve el resplandor quieto, sin destello
+   recorriendo (accesibilidad: prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  .footer-logo__img,
+  .footer-logo__halo {
+    animation: none;
+  }
+
+  .footer-logo__img {
+    filter: drop-shadow(0 0 6px rgba(229, 37, 33, 0.7))
+      drop-shadow(0 0 14px rgba(245, 242, 236, 0.18));
+  }
+
+  .footer-logo::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 400px) {
+  .footer-logo {
+    width: 4.6rem;
+    height: 4.6rem;
+  }
 }
 
 /* ===== Responsive ===== */

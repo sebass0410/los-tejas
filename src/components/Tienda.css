@@ -677,7 +677,10 @@
 
 /* Enlace principal: verde WhatsApp, texto oscuro y borde irregular. */
 .tienda-whats-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   width: 100%;
   box-sizing: border-box;
   text-align: center;
@@ -701,6 +704,14 @@
   box-shadow: 0 0 16px rgba(37, 211, 102, 0.65);
   outline: none;
   transform: translateY(-2px);
+}
+
+/* Ícono de la burbuja: refuerza que el botón lleva a WhatsApp. */
+.tienda-whats-btn__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
 }
 
 /* Confirmación tras pulsar el enlace (no es un pago ni una reserva). */
