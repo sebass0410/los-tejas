@@ -52,6 +52,7 @@ function Tienda({
   carrito,
   agregarAlCarrito,
   cambiarCantidad,
+  quitarDelCarrito,
   vaciarCarrito,
 }) {
   /* Talle elegido por producto (solo para los que tienen talles).
@@ -292,7 +293,16 @@ function Tienda({
                         className="tienda-carrito-quitar"
                         aria-label={`Quitar ${item.nombre} del carrito`}
                         title="Quitar del carrito"
-                        onClick={() => cambiarCantidad(item, 0, maximo)}
+                        onClick={() => {
+                          /* Quita la línea completa. Usa quitarDelCarrito si
+                             el padre la pasó; si no, cae a cantidad 0 (mismo
+                             resultado) para no romper el componente. */
+                          if (typeof quitarDelCarrito === 'function') {
+                            quitarDelCarrito(item);
+                          } else {
+                            cambiarCantidad(item, 0, maximo);
+                          }
+                        }}
                       >
                         ✕
                       </button>

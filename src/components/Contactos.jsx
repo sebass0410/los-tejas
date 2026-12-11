@@ -1,4 +1,5 @@
 import './Contactos.css';
+import { WHATSAPP_PEDIDOS } from '../datos/configTienda';
 
 /* ============================================================
    Contactos — panel que se abre al pulsar la tarjeta "Contacto"
@@ -19,6 +20,12 @@ import './Contactos.css';
 const CORREO = 'lostejaspunk@gmail.com';
 const WHATSAPP_1 = '573136335587'; // 313 633 5587
 const WHATSAPP_2 = '573146650557'; // 314 665 0557
+
+/* Número al que se envía el comprobante. Sale de la MISMA variable de
+   entorno que el pedido (REACT_APP_WHATSAPP_PEDIDOS), sin duplicarlo. */
+const COMPROBANTE_WHATSAPP = `https://wa.me/${WHATSAPP_PEDIDOS}?text=${encodeURIComponent(
+  '¡Hola Los Tejas Punk! Les envío el comprobante de mi pedido. 🎸'
+)}`;
 
 /* Enlaces de redes (✏️ reemplaza los xxx por las URLs reales). */
 const REDES = [
@@ -170,6 +177,21 @@ function Contactos({ onClose }) {
           <span className="contactos-tarjeta-texto">
             <strong>Contacto 2</strong>
             <small>WhatsApp · 314 665 0557</small>
+          </span>
+        </a>
+
+        {/* Envío del comprobante de pedidos: mismo número configurado
+            en la tienda (REACT_APP_WHATSAPP_PEDIDOS). */}
+        <a
+          className="contactos-tarjeta"
+          href={COMPROBANTE_WHATSAPP}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          <IconoBurbuja />
+          <span className="contactos-tarjeta-texto">
+            <strong>Enviar comprobante</strong>
+            <small>Pedidos de la tienda · WhatsApp</small>
           </span>
         </a>
 
