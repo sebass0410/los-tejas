@@ -96,6 +96,27 @@ async function liberarReservasVencidas(cliente = null) {
     SET estado = 'expirada'
     WHERE estado = 'pendiente' AND expira_en < NOW()
   `);
+
+  /* 3) RECONCILIACIÓN: `stock_reservado` nunca debe superar a lo que suman
+     las órdenes 'pendiente' VIVAS. Un pago tardío deja reservas huérfanas
+     (la orden ya no está 'pendiente', así que el paso 1 no la ve). Se
+     reajusta al valor correcto en una sentencia idempotente y barata. */
+  await ejecutar(`
+    WITH vivas AS (
+      SELECT oi.variante_id, SUM(oi.cantidad)::int AS reservado
+        FROM orden_items oi
+        JOIN ordenes o ON o.id = oi.orden_id
+       WHERE o.estado = 'pendiente' AND o.expira_en > NOW()
+       GROUP BY oi.variante_id
+    )
+    UPDATE variantes va
+       SET stock_reservado = COALESCE(
+             (SELECT reservado FROM vivas WHERE variante_id = va.id), 0
+           )
+     WHERE va.stock_reservado <> COALESCE(
+             (SELECT reservado FROM vivas WHERE variante_id = va.id), 0
+           )
+  `);
 }
 
 module.exports = {

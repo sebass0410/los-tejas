@@ -254,6 +254,23 @@ async function confirmarPago({
         cantidad: Number(i.cantidad),
       }));
       await consumirStock(cliente, lineas);
+    } else {
+      /* 9b) PAGO TARDÍO: la reserva de esta orden quedó HUÉRFANA. La
+         limpieza de vencidas solo actúa sobre órdenes 'pendiente', y esta
+         ya no lo está, así que su stock_reservado nunca se liberaba.
+         Hay que devolverlo explícitamente, sin tocar stock_total. */
+      const { rows: items } = await cliente.query(
+        `SELECT variante_id, cantidad FROM orden_items WHERE orden_id = $1`,
+        [orden.id]
+      );
+      for (const i of items) {
+        await cliente.query(
+          `UPDATE variantes
+              SET stock_reservado = GREATEST(0, stock_reservado - $2)
+            WHERE id = $1`,
+          [i.variante_id, Number(i.cantidad)]
+        );
+      }
     }
 
     /* 10) Marcar la orden en el MISMO COMMIT (atómico). */
